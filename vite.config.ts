@@ -15,7 +15,7 @@ export default defineConfig({
     // SPA shell and serves every route client-side; nitro's server packaging is
     // skipped because a static host runs no server. Leave unset for normal
     // Lovable hosting (SSR on Cloudflare) — untouched.
-    spa: process.env.GH_PAGES === "true" ? { enabled: true } : undefined,
-    nitro: process.env.GH_PAGES === "true" ? false : undefined,
+    spa: process.env['GH_PAGES'] === "true" ? { enabled: true } : undefined,
+    nitro: process.env['GH_PAGES'] === "true" ? false : undefined,
   },
 });
