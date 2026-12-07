@@ -1,19 +1,9 @@
-const coverHero = { url: "" };
-const creamJersey = { url: "" };
-const blackLongsleeveFront = { url: "" };
-const blackLongsleeveBack = { url: "" };
-const storeEditorial = { url: "" };
-const blackTracksuit = { url: "" };
-const greenPoloFront = { url: "" };
-const greenPoloStreet = { url: "" };
-const logoCap = { url: "" };
-
 export type Product = {
   id: string;
   slug: string;
   name: string;
   price: number;
-  category: "Tracksuits" | "Tees" | "Polos" | "Headwear";
+  category: (typeof categories)[number];
   images: string[];
   badge?: "New" | "Best Seller" | "Low Stock";
   sizes: string[];
@@ -23,125 +13,88 @@ export type Product = {
   sold: number;
 };
 
+export const categories = ["T-Shirts", "Vests", "Hoodies", "Jackets", "Trousers", "Beanies"] as const;
+
 export const products: Product[] = [
   {
-    id: "1",
-    slug: "atelier-tracksuit",
-    name: "Atelier Tracksuit",
-    price: 1290,
-    category: "Tracksuits",
-    images: [blackTracksuit.url, storeEditorial.url],
-    badge: "New",
-    sizes: ["S", "M", "L", "XL", "2XL"],
-    stock: 14,
-    description:
-      "Black zip-up tracksuit with the encircled A monogram and contrast white stripes. Made for movement, finished clean.",
-    createdAt: 5,
-    sold: 210,
-  },
-  {
     id: "2",
-    slug: "core-boxy-tee",
-    name: "Core Boxy Tee",
+    slug: "classic-blank-t-shirt",
+    name: "Classic Blank T-Shirt",
     price: 490,
-    category: "Tees",
-    images: [creamJersey.url, storeEditorial.url],
-    badge: "Best Seller",
-    sizes: ["S", "M", "L", "XL"],
+    category: "T-Shirts",
+    images: [],
+    sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 42,
-    description:
-      "Cream boxy jersey with the YOUR BRAND YACONSA graphic. Soft heavyweight cotton with a structured drop shoulder.",
-    createdAt: 4,
+    description: "A clean, undecorated T-shirt blank, ready for your label, print, or embroidery.",
+    createdAt: 6,
     sold: 640,
   },
   {
     id: "3",
-    slug: "green-polo",
-    name: "Green Polo",
+    slug: "essential-blank-vest",
+    name: "Essential Blank Vest",
     price: 550,
-    category: "Polos",
-    images: [greenPoloFront.url, greenPoloStreet.url],
+    category: "Vests",
+    images: [],
     sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 9,
-    description:
-      "Green polo with contrast white collar and YOUR BRAND shoulder tape. A relaxed cut with clean finishing.",
+    description: "An undecorated vest blank, ready to customize with your own branding.",
     createdAt: 3,
     sold: 180,
   },
   {
-    id: "4",
-    slug: "monogram-cap",
-    name: "Monogram Cap",
-    price: 390,
-    category: "Headwear",
-    images: [logoCap.url, coverHero.url],
-    badge: "Low Stock",
-    sizes: ["One Size"],
-    stock: 4,
-    description:
-      "White six-panel cap with the encircled A monogram embroidered in raised puff stitch.",
-    createdAt: 2,
-    sold: 320,
-  },
-  {
     id: "5",
-    slug: "shadow-longsleeve",
-    name: "Shadow Long-Sleeve",
+    slug: "pullover-blank-hoodie",
+    name: "Pullover Blank Hoodie",
     price: 790,
-    category: "Tracksuits",
-    images: [blackLongsleeveFront.url, blackLongsleeveBack.url],
-    sizes: ["S", "M", "L", "XL"],
+    category: "Hoodies",
+    images: [],
+    sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 21,
-    description:
-      "Black long-sleeve with the encircled A monogram and subtle white accents. A clean layer for any rotation.",
-    createdAt: 1,
+    description: "A plain pullover hoodie blank, ready for print, embroidery, or resale.",
+    createdAt: 5,
     sold: 140,
   },
   {
+    id: "1",
+    slug: "everyday-blank-jacket",
+    name: "Everyday Blank Jacket",
+    price: 1290,
+    category: "Jackets",
+    images: [],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    stock: 14,
+    description: "An undecorated jacket blank, ready to carry your label or custom finish.",
+    createdAt: 4,
+    sold: 210,
+  },
+  {
     id: "6",
-    slug: "west-street-polo",
-    name: "Main Street Polo",
+    slug: "relaxed-blank-trousers",
+    name: "Relaxed Blank Trousers",
     price: 520,
-    category: "Polos",
-    images: [greenPoloStreet.url, greenPoloFront.url],
-    badge: "New",
+    category: "Trousers",
+    images: [],
     sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 33,
-    description:
-      "Green polo with the YOUR BRAND shoulder tape, photographed on the street. Built for everyday wear.",
-    createdAt: 6,
+    description: "A simple trouser blank, ready for your brand's own print or finishing.",
+    createdAt: 2,
     sold: 95,
   },
   {
-    id: "7",
-    slug: "yaconsa-striped-polo",
-    name: "Yaconsa Striped Polo",
-    price: 650,
-    category: "Polos",
-    images: [coverHero.url, storeEditorial.url],
-    sizes: ["S", "M", "L", "XL"],
-    stock: 7,
-    description:
-      "Black-and-white striped polo with the encircled A monogram. A statement piece with classic collar detail.",
-    createdAt: 2,
-    sold: 76,
-  },
-  {
-    id: "8",
-    slug: "encircled-a-bucket-hat",
-    name: "Encircled A Bucket Hat",
-    price: 320,
-    category: "Headwear",
-    images: [blackLongsleeveBack.url, logoCap.url],
+    id: "4",
+    slug: "rib-knit-beanie",
+    name: "Rib Knit Beanie",
+    price: 390,
+    category: "Beanies",
+    images: [],
     sizes: ["One Size"],
-    stock: 0,
-    description: "White bucket hat with YOUR BRAND vertical branding. Lightweight cotton with a structured brim.",
+    stock: 4,
+    description: "An undecorated beanie blank, ready for your own branding.",
     createdAt: 1,
-    sold: 260,
+    sold: 320,
   },
 ];
-
-export const categories = ["Tracksuits", "Tees", "Polos", "Headwear"] as const;
 
 export const findProduct = (slug: string) => products.find((p) => p.slug === slug);
 
