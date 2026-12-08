@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { LogoMark } from "./Logo";
 import { WHATSAPP_LINK } from "@/data/products";
 
 const groups = [
@@ -36,12 +35,11 @@ export function Footer() {
     <footer className="border-t border-border bg-background">
       <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-10">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-10 w-10" />
-            <div>
-              <p className="text-sm font-semibold">Your Brand Clothing</p>
-              <p className="mt-1 text-xs text-muted-foreground">Apparel blanks</p>
-            </div>
+          <div>
+            <p className="font-display text-base font-extrabold uppercase tracking-[0.2em] text-foreground">
+              Urbanate Designs
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Apparel blanks manufacturer</p>
           </div>
 
           <div className="grid grid-cols-3 gap-5 sm:gap-10">
@@ -63,10 +61,11 @@ export function Footer() {
         </div>
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-          <p>© {new Date().getFullYear()} Your Brand Clothing · Apparel blanks</p>
+          <p>© {new Date().getFullYear()} Urbanate Designs · Apparel blanks</p>
           <a href={WHATSAPP_LINK} className="link-underline">WhatsApp</a>
         </div>
       </div>
     </footer>
   );
 }
+
