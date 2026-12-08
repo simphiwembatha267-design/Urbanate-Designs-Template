@@ -105,5 +105,8 @@ export const formatPrice = (v: number) =>
     maximumFractionDigits: 0,
   }).format(v);
 
-export const WHATSAPP = "+00 000 000 0000";
-export const WHATSAPP_LINK = "https://wa.me/0000000000";
+export const BRAND_NAME = "Urbanate Designs";
+export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
+export const WHATSAPP = "+27 72 719 8738";
+export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
