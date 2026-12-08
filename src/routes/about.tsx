@@ -6,17 +6,19 @@ import { Reveal } from "@/components/site/Reveal";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "Our Story — Your Brand Clothing" },
+      { title: "About Your Brand Clothing — Apparel Blanks" },
       {
         name: "description",
         content:
-          "Your Brand Clothing began in City Centre with one belief: South African streetwear can stand beside anything made abroad. Read the story.",
+          "Learn about Your Brand Clothing and its range of blank apparel for custom labels, printing, and embroidery.",
       },
-      { property: "og:title", content: "Our Story — Your Brand Clothing" },
+      { property: "og:title", content: "About Your Brand Clothing — Apparel Blanks" },
       {
         property: "og:description",
-        content: "From a single shop on Main Street to nationwide delivery.",
+        content: "A range of blank apparel ready for your own branding.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: About,

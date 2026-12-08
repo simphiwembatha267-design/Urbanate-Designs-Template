@@ -16,19 +16,11 @@ const links = [
 ];
 
 export function Nav() {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
   const { count, setCartOpen, wishlist, theme, toggleTheme } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     setOpen(false);
@@ -39,18 +31,8 @@ export function Nav() {
     ? products.filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase())).slice(0, 5)
     : [];
 
-  const onHome = path === "/";
-  const transparent = onHome && !scrolled && !searchOpen;
-
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-500 [transition-timing-function:var(--ease-lux)]",
-        transparent
-          ? "border-b border-transparent text-white"
-          : "glass-panel border-b border-border text-foreground",
-      )}
-    >
+    <header className="glass-panel fixed inset-x-0 top-0 z-50 border-b border-border text-foreground">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-5 sm:h-20 md:px-10">
         <button
           type="button"
@@ -139,7 +121,7 @@ export function Nav() {
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search hoodies, tees, cargos…"
+              placeholder="Search T-shirts, hoodies, jackets…"
               aria-label="Search"
               className="w-full border-b border-border bg-transparent pb-4 font-display text-2xl uppercase tracking-tight outline-none placeholder:text-muted-foreground sm:text-4xl"
             />

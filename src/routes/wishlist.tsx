@@ -6,10 +6,12 @@ import { useStore } from "@/lib/store";
 export const Route = createFileRoute("/wishlist")({
   head: () => ({
     meta: [
-      { title: "Wishlist — Your Brand Clothing" },
-      { name: "description", content: "Your saved Your Brand pieces, ready when you are." },
-      { property: "og:title", content: "Wishlist — Your Brand Clothing" },
-      { property: "og:description", content: "Your saved Your Brand pieces." },
+      { title: "Saved Blanks — Your Brand Clothing" },
+      { name: "description", content: "View your saved blank apparel products from Your Brand Clothing." },
+      { property: "og:title", content: "Saved Blanks — Your Brand Clothing" },
+      { property: "og:description", content: "Your saved blank apparel products." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Wishlist,

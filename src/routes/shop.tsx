@@ -26,14 +26,16 @@ export const Route = createFileRoute("/shop")({
   }),
   head: () => ({
     meta: [
-      { title: "Shop All — Your Brand Clothing" },
+      { title: "Shop Apparel Blanks — Your Brand Clothing" },
       {
         name: "description",
         content:
-          "Browse every Your Brand piece: heavyweight hoodies, boxy tees, utility bottoms and headwear. Filter by size, price and availability.",
+          "Browse blank T-shirts, vests, hoodies, jackets, trousers and beanies. Filter by size, price and availability.",
       },
-      { property: "og:title", content: "Shop All — Your Brand Clothing" },
-      { property: "og:description", content: "Premium your city-made streetwear, delivered nationwide." },
+      { property: "og:title", content: "Shop Apparel Blanks — Your Brand Clothing" },
+      { property: "og:description", content: "Browse blank apparel by category and shop online." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Shop,

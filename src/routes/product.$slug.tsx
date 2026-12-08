@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Heart, Minus, Plus, Star, Truck } from "lucide-react";
 import { findProduct, formatPrice, products, type Product } from "@/data/products";
 import { useStore } from "@/lib/store";
-import { ProductCard } from "@/components/site/ProductCard";
+import { GarmentArtwork, ProductCard } from "@/components/site/ProductCard";
 import { Reveal } from "@/components/site/Reveal";
 import { cn } from "@/lib/utils";
 
@@ -15,10 +15,12 @@ export const Route = createFileRoute("/product/$slug")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: `${loaderData?.name ?? "Product"} — Your Brand Clothing` },
-      { name: "description", content: loaderData?.description ?? "Your Brand Clothing" },
-      { property: "og:title", content: `${loaderData?.name ?? "Product"} — Your Brand` },
-      { property: "og:description", content: loaderData?.description ?? "Your Brand Clothing" },
+      { title: `${loaderData?.name ?? "Apparel blank"} — Your Brand Clothing` },
+      { name: "description", content: loaderData?.description ?? "Shop apparel blanks from Your Brand Clothing." },
+      { property: "og:title", content: `${loaderData?.name ?? "Apparel blank"} — Your Brand Clothing` },
+      { property: "og:description", content: loaderData?.description ?? "Shop apparel blanks from Your Brand Clothing." },
+      { property: "og:type", content: "product" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ProductPage,
@@ -54,6 +56,7 @@ function ProductPage() {
   const soldOut = product.stock === 0;
   const related = products.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 4);
   const recentProducts = recent.map((s) => findProduct(s)).filter(Boolean).slice(0, 4) as Product[];
+  const activeImage = product.images[active];
 
   return (
     <div className="mx-auto max-w-[1600px] px-5 pb-28 pt-28 md:px-10 md:pt-36">
@@ -68,23 +71,27 @@ function ProductPage() {
       <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
         <div className="grid gap-3">
           <div
-            className="relative overflow-hidden rounded-3xl bg-surface"
+            className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-surface"
             onMouseMove={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
             }}
             onMouseLeave={() => setZoom(null)}
           >
-            <img
-              src={product.images[active]}
-              alt={product.name}
-              className="aspect-[4/5] w-full object-cover transition-transform duration-500"
-              style={
-                zoom
-                  ? { transform: "scale(1.9)", transformOrigin: `${zoom.x}% ${zoom.y}%` }
-                  : undefined
-              }
-            />
+            {activeImage ? (
+              <img
+                src={activeImage}
+                alt={product.name}
+                className="h-full w-full object-cover transition-transform duration-500"
+                style={
+                  zoom
+                    ? { transform: "scale(1.9)", transformOrigin: `${zoom.x}% ${zoom.y}%` }
+                    : undefined
+                }
+              />
+            ) : (
+              <GarmentArtwork product={product} />
+            )}
           </div>
           <div className="grid grid-cols-3 gap-3">
             {product.images.map((img, i) => (

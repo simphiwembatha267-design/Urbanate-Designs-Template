@@ -51,6 +51,8 @@ export const Route = createFileRoute("/policies/$slug")({
       },
       { property: "og:title", content: `${loaderData?.title ?? "Policies"} — Your Brand Clothing` },
       { property: "og:description", content: loaderData?.body?.[0] ?? "Your Brand policies." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Policy,

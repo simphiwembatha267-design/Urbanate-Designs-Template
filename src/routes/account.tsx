@@ -6,10 +6,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "Account — Your Brand Clothing" },
-      { name: "description", content: "Sign in to track Your Brand orders, saved pieces and delivery details." },
-      { property: "og:title", content: "Account — Your Brand Clothing" },
-      { property: "og:description", content: "Track orders and saved pieces." },
+      { title: "Customer Account — Your Brand Clothing" },
+      { name: "description", content: "Sign in to review blank apparel orders, saved products, and delivery details." },
+      { property: "og:title", content: "Customer Account — Your Brand Clothing" },
+      { property: "og:description", content: "Review your apparel orders and saved products." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Account,

@@ -83,11 +83,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Your Brand Clothing — Premium South African Streetwear" },
+      { title: "Your Brand Clothing — Apparel Blanks" },
       {
         name: "description",
         content:
-          "Your Brand Clothing: premium streetwear made in your city. Heavyweight hoodies, boxy tees and utility bottoms, delivered nationwide.",
+          "Your Brand Clothing supplies blank T-shirts, vests, hoodies, jackets, trousers and beanies for online ordering.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

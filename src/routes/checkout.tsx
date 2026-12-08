@@ -9,9 +9,11 @@ export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
       { title: "Checkout — Your Brand Clothing" },
-      { name: "description", content: "Secure Your Brand checkout with nationwide delivery across South Africa." },
+      { name: "description", content: "Complete your blank apparel order through the Your Brand Clothing online checkout." },
       { property: "og:title", content: "Checkout — Your Brand Clothing" },
-      { property: "og:description", content: "Secure checkout, nationwide delivery." },
+      { property: "og:description", content: "Review and complete your apparel order." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Checkout,

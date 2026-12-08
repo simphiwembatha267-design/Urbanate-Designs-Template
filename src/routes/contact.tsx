@@ -8,14 +8,16 @@ import { Reveal } from "@/components/site/Reveal";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contact & Store — Your Brand Clothing, City Centre" },
+      { title: "Contact Your Brand Clothing — Apparel Orders" },
       {
         name: "description",
         content:
-          "Visit Your Brand at 123 Main Street, City Centre. WhatsApp +00 000 000 0000. Nationwide delivery.",
+          "Contact Your Brand Clothing about blank apparel, orders, delivery, and product inquiries.",
       },
-      { property: "og:title", content: "Contact Your Brand Clothing" },
-      { property: "og:description", content: "City Centre storefront, WhatsApp support and nationwide delivery." },
+      { property: "og:title", content: "Contact Your Brand Clothing — Apparel Orders" },
+      { property: "og:description", content: "Get in touch about apparel products and orders." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Contact,
