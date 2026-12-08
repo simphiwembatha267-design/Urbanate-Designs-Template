@@ -2,20 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Clock, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner";
-import { WHATSAPP, WHATSAPP_LINK } from "@/data/products";
+import { WHATSAPP, WHATSAPP_LINK, BRAND_ADDRESS } from "@/data/products";
 import { Reveal } from "@/components/site/Reveal";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contact Your Brand Clothing — Apparel Orders" },
+      { title: "Contact Urbanate Designs — Apparel Blanks" },
       {
         name: "description",
         content:
-          "Contact Your Brand Clothing about blank apparel, orders, delivery, and product inquiries.",
+          "Contact Urbanate Designs about blank apparel, bulk orders, delivery, and inquiries.",
       },
-      { property: "og:title", content: "Contact Your Brand Clothing — Apparel Orders" },
-      { property: "og:description", content: "Get in touch about apparel products and orders." },
+      { property: "og:title", content: "Contact Urbanate Designs — Apparel Blanks" },
+      { property: "og:description", content: "Get in touch about apparel blank products and orders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -46,15 +46,13 @@ function Contact() {
             <div className="flex gap-4">
               <MapPin className="mt-1 h-5 w-5 shrink-0" strokeWidth={1.5} />
               <div>
-                <p className="eyebrow">Store</p>
+                <p className="eyebrow">Location</p>
                 <p className="mt-3 text-lg leading-relaxed">
-                  City Centre
+                  Explanade Caltex Garage
                   <br />
-                  Main Street
+                  Durban Central, Durban
                   <br />
-                  Main Street
-                  <br />
-                  Shop 1
+                  4002
                 </p>
               </div>
             </div>
@@ -130,8 +128,8 @@ function Contact() {
 
       <Reveal className="mt-16">
         <iframe
-          title="Your Brand store location on Main Street, City Centre"
-          src="https://www.google.com/maps?q=320%20West%20Street%2C%20your city%20CBD&output=embed"
+          title="Urbanate Designs at Explanade Caltex Garage, Durban Central"
+          src="https://www.google.com/maps?q=Explanade%20Caltex%20Garage%20Durban%20Central%204002&output=embed"
           loading="lazy"
           className="h-[420px] w-full rounded-3xl border border-border grayscale"
         />
