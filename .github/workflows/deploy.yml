@@ -40,6 +40,8 @@ jobs:
           elif [ -d "dist/client" ]; then
             cp -r dist/client/* _site/
           fi
+          sed -i 's|"/assets/|"./assets/|g' _site/index.html _site/404.html
+          sed -i 's|"/favicon.png"|"./favicon.png"|g' _site/index.html _site/404.html
           ls -la _site
 
       - name: Setup Pages
