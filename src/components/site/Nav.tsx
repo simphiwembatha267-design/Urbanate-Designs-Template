@@ -22,10 +22,20 @@ export function Nav() {
   const { count, setCartOpen, wishlist, theme, toggleTheme } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
 
+  // Direct guard: Never render customer navigation on the admin portal
+  const isAdmin =
+    path?.includes("admin") ||
+    (typeof window !== "undefined" &&
+      (window.location.hash.includes("admin") || window.location.href.includes("admin")));
+
   useEffect(() => {
     setOpen(false);
     setSearchOpen(false);
   }, [path]);
+
+  if (isAdmin) {
+    return null;
+  }
 
   const results = q.trim()
     ? products.filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase())).slice(0, 5)
@@ -43,7 +53,7 @@ export function Nav() {
           <Menu className="h-5 w-5" strokeWidth={1.5} />
         </button>
 
-        <Link to="/" className="shrink-0" aria-label="Your Brand home">
+        <Link to="/" className="shrink-0" aria-label="Urbanate Designs home">
           <Wordmark />
         </Link>
 
@@ -150,7 +160,7 @@ export function Nav() {
       <div
         className={cn(
           "fixed inset-0 z-50 bg-background text-foreground transition-all duration-500 [transition-timing-function:var(--ease-lux)] lg:hidden",
-          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
+          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         )}
       >
         <div className="flex h-16 items-center justify-between px-5">
@@ -188,3 +198,4 @@ export function Nav() {
     </header>
   );
 }
+
