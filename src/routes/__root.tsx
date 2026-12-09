@@ -128,20 +128,27 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  // Checks both router path and browser hash so storefront header is hidden on /admin and /#/admin
-  const [isHashAdmin, setIsHashAdmin] = useState(() => {
-    return typeof window !== "undefined" && window.location.hash.startsWith("#/admin");
-  });
+  // Listen to hash and URL navigation changes
+  const [, setLocationKey] = useState(0);
 
   useEffect(() => {
-    const checkHash = () => {
-      setIsHashAdmin(window.location.hash.startsWith("#/admin"));
+    const handleLocationChange = () => setLocationKey((k) => k + 1);
+    window.addEventListener("hashchange", handleLocationChange);
+    window.addEventListener("popstate", handleLocationChange);
+    return () => {
+      window.removeEventListener("hashchange", handleLocationChange);
+      window.removeEventListener("popstate", handleLocationChange);
     };
-    window.addEventListener("hashchange", checkHash);
-    return () => window.removeEventListener("hashchange", checkHash);
   }, []);
 
-  const isAdmin = pathname.startsWith("/admin") || isHashAdmin;
+  const currentHash = typeof window !== "undefined" ? window.location.hash : "";
+  const currentHref = typeof window !== "undefined" ? window.location.href : "";
+
+  // Completely true whenever the browser or router is on the admin dashboard
+  const isAdmin =
+    pathname.includes("admin") ||
+    currentHash.includes("admin") ||
+    currentHref.includes("admin");
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -173,5 +180,6 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
+
 
 
