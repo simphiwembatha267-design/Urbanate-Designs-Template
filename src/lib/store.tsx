@@ -13,6 +13,7 @@ export type CartLine = {
   id: string;
   slug: string;
   size: string;
+  color?: string;
   qty: number;
 };
 
@@ -20,6 +21,7 @@ type StoreValue = {
   lines: CartLine[];
   cartOpen: boolean;
   setCartOpen: (v: boolean) => void;
+  clearCart: () => void;
   add: (product: Product, size: string, qty?: number) => void;
   remove: (id: string, size: string) => void;
   setQty: (id: string, size: string, qty: number) => void;
@@ -48,6 +50,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const clearCart = useCallback(() => setLines([]), []);
 
   useEffect(() => {
     setLines(read<CartLine[]>("ao_cart", []));
@@ -117,6 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lines,
     cartOpen,
     setCartOpen,
+    clearCart,
     add,
     remove,
     setQty,

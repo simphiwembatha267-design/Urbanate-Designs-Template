@@ -4,11 +4,10 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
-  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -18,6 +17,7 @@ import { Footer } from "@/components/site/Footer";
 import { CartDrawer } from "@/components/site/CartDrawer";
 import { Toaster } from "@/components/ui/sonner";
 import { WHATSAPP_LINK } from "@/data/products";
+import { useIsAdminRoute } from "@/hooks/use-admin-route";
 
 function NotFoundComponent() {
   return (
@@ -126,29 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-
-  // Listen to hash and URL navigation changes
-  const [, setLocationKey] = useState(0);
-
-  useEffect(() => {
-    const handleLocationChange = () => setLocationKey((k) => k + 1);
-    window.addEventListener("hashchange", handleLocationChange);
-    window.addEventListener("popstate", handleLocationChange);
-    return () => {
-      window.removeEventListener("hashchange", handleLocationChange);
-      window.removeEventListener("popstate", handleLocationChange);
-    };
-  }, []);
-
-  const currentHash = typeof window !== "undefined" ? window.location.hash : "";
-  const currentHref = typeof window !== "undefined" ? window.location.href : "";
-
-  // Completely true whenever the browser or router is on the admin dashboard
-  const isAdmin =
-    pathname.includes("admin") ||
-    currentHash.includes("admin") ||
-    currentHref.includes("admin");
+  const isAdmin = useIsAdminRoute();
 
   return (
     <QueryClientProvider client={queryClient}>

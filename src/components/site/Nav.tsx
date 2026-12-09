@@ -5,6 +5,7 @@ import { Wordmark } from "./Logo";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { products } from "@/data/products";
+import { useIsAdminRoute } from "@/hooks/use-admin-route";
 
 const links = [
   { to: "/", label: "Home" },
@@ -21,12 +22,7 @@ export function Nav() {
   const [q, setQ] = useState("");
   const { count, setCartOpen, wishlist, theme, toggleTheme } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
-
-  // Direct guard: Never render customer navigation on the admin portal
-  const isAdmin =
-    path?.includes("admin") ||
-    (typeof window !== "undefined" &&
-      (window.location.hash.includes("admin") || window.location.href.includes("admin")));
+  const isAdmin = useIsAdminRoute();
 
   useEffect(() => {
     setOpen(false);
