@@ -8,7 +8,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -127,7 +127,21 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAdmin = pathname.startsWith("/admin");
+
+  // Checks both router path and browser hash so storefront header is hidden on /admin and /#/admin
+  const [isHashAdmin, setIsHashAdmin] = useState(() => {
+    return typeof window !== "undefined" && window.location.hash.startsWith("#/admin");
+  });
+
+  useEffect(() => {
+    const checkHash = () => {
+      setIsHashAdmin(window.location.hash.startsWith("#/admin"));
+    };
+    window.addEventListener("hashchange", checkHash);
+    return () => window.removeEventListener("hashchange", checkHash);
+  }, []);
+
+  const isAdmin = pathname.startsWith("/admin") || isHashAdmin;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -136,7 +150,6 @@ function RootComponent() {
         {!isAdmin && <Nav />}
 
         <main id="main">
-          {/* Nested pages render here */}
           <Outlet />
         </main>
 
@@ -160,4 +173,5 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
+
 
