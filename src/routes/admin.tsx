@@ -4,6 +4,7 @@ import {
   Package,
   ShoppingCart,
   DollarSign,
+  Clock,
   Plus,
   Trash2,
   Lock,
@@ -656,7 +657,7 @@ export function AdminDashboard() {
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y border-border">
                 {productList.map((p) => (
                   <tr key={p.id} className="hover:bg-background/50">
                     <td className="p-4 font-semibold">{p.name}</td>
@@ -972,7 +973,7 @@ export function AdminDashboard() {
 
             <div className="mt-4 space-y-2 text-xs">
               <p className="font-bold uppercase tracking-wider text-muted-foreground">Garments Included</p>
-              <div className="divide-y divide-border">
+              <div className="divide-y border-border">
                 {selectedOrderForPrint.items.map((it, i) => (
                   <div key={i} className="flex justify-between py-1.5">
                     <span>
