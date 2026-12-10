@@ -9,4 +9,4 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Use the shared `useIsAdminRoute` hook backed by TanStack matched route IDs for admin-only storefront chrome checks; URL-text checks can fail with hash navigation.
+- Use the shared `useIsAdminRoute` hook for admin-only storefront chrome; combine matched route IDs with an exact hash-path subscription because GitHub Pages uses hash navigation.
