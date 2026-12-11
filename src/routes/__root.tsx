@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  ScrollRestoration,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -118,6 +119,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <ScrollRestoration />
         <Scripts />
       </body>
     </html>
@@ -128,17 +130,25 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const isAdmin = useIsAdminRoute();
 
+  // Enforce manual scroll restoration and reset to top on mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if ("scrollRestoration" in window.history) {
+        window.history.scrollRestoration = "manual";
+      }
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <StoreProvider>
-        {/* Hide customer storefront nav bar on admin routes */}
-        {!isAdmin && <Nav />}
+        <Nav />
 
-        <main id="main">
+        <main id="main" className="min-h-screen">
           <Outlet />
         </main>
 
-        {/* Hide storefront footer, cart drawer & WhatsApp on admin routes */}
         {!isAdmin && <Footer />}
         {!isAdmin && <CartDrawer />}
         {!isAdmin && (
