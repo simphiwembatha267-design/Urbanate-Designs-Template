@@ -5,7 +5,6 @@ import { Wordmark } from "./Logo";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { products } from "@/data/products";
-import { useIsAdminRoute } from "@/hooks/use-admin-route";
 
 const links = [
   { to: "/", label: "Home" },
@@ -14,6 +13,7 @@ const links = [
   { to: "/collections", label: "Collections" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
+  { to: "/admin", label: "Admin" },
 ];
 
 export function Nav() {
@@ -22,16 +22,11 @@ export function Nav() {
   const [q, setQ] = useState("");
   const { count, setCartOpen, wishlist, theme, toggleTheme } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const isAdmin = useIsAdminRoute();
 
   useEffect(() => {
     setOpen(false);
     setSearchOpen(false);
   }, [path]);
-
-  if (isAdmin) {
-    return null;
-  }
 
   const results = q.trim()
     ? products.filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase())).slice(0, 5)
@@ -194,5 +189,6 @@ export function Nav() {
     </header>
   );
 }
+
 
 
