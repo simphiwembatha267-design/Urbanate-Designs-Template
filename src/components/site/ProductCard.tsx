@@ -1,132 +1,184 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, Check } from "lucide-react";
+import { Heart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatPrice, type Product } from "@/data/products";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-// Standard manufacturer blank colors
-export const DEFAULT_BLANK_COLORS = [
-  { name: "Black", hex: "#111111", border: "border-neutral-800" },
-  { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
-];
+type ApparelKind = "hoodie" | "vest" | "tee" | "polo" | "headwear" | "socks" | "apparel";
 
-export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
+function detectApparelKind(category: string, name: string): ApparelKind {
+  const text = `${category} ${name}`.toLowerCase();
+  if (text.includes("vest") || text.includes("tank") || text.includes("sleeveless")) return "vest";
+  if (text.includes("hoodie") || text.includes("tracksuit") || text.includes("jacket") || text.includes("sweater") || text.includes("fleece")) return "hoodie";
+  if (text.includes("polo")) return "polo";
+  if (text.includes("hat") || text.includes("cap") || text.includes("headwear") || text.includes("beanie") || text.includes("bucket")) return "headwear";
+  if (text.includes("sock")) return "socks";
+  if (text.includes("tee") || text.includes("t-shirt") || text.includes("shirt") || text.includes("jersey") || text.includes("top")) return "tee";
+  return "apparel";
+}
+
+function ApparelSilhouette({ kind, label }: { kind: ApparelKind; label: string }) {
+  return (
+    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-muted/25 via-muted/15 to-surface p-6 text-center select-none">
+      {/* Subtle brand grid watermark */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:16px_16px]" />
+
+      <div className="relative z-10 flex flex-col items-center justify-center transition-transform duration-700 [transition-timing-function:var(--ease-lux)] group-hover:scale-105">
+        {kind === "vest" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M22 14h6c0 4 1.5 6 4 6s4-2 4-6h6c3 11-2 16-2 19v17H24V33c0-3-5-8-2-19z" />
+            <path d="M24 50h16" />
+            <path d="M22 14c0 6 3 9 3 13" strokeDasharray="2 2" />
+            <path d="M42 14c0 6-3 9-3 13" strokeDasharray="2 2" />
+          </svg>
+        )}
+
+        {kind === "hoodie" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M25 17c0-5 3.1-9 7-9s7 4 7 9" />
+            <path d="M19 19h26l8 12-8 5-4-7v21H23V29l-4 7-8-5 8-12z" />
+            <path d="M26 38h12v10H26z" />
+            <path d="M29 19v6m6-6v6" />
+          </svg>
+        )}
+
+        {kind === "tee" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M20 15h24l7 9-8 6-3-4v24H24V26l-3 4-8-6 7-9z" />
+            <path d="M26 15c0 3.3 2.7 6 6 6s6-2.7 6-6" />
+            <path d="M24 50h16" />
+          </svg>
+        )}
+
+        {kind === "polo" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M20 15h24l7 9-8 6-3-4v24H24V26l-3 4-8-6 7-9z" />
+            <path d="M23 15l9 7 9-7" />
+            <path d="M32 22v8" />
+            <circle cx="32" cy="24.5" r="0.8" fill="currentColor" />
+            <circle cx="32" cy="27.5" r="0.8" fill="currentColor" />
+          </svg>
+        )}
+
+        {kind === "headwear" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M20 38c0-11 4-18 12-18s12 7 12 18" />
+            <path d="M14 42c5-3 12-4 18-4s13 1 18 4l2 4H12l2-4z" />
+            <path d="M20 38h24" />
+          </svg>
+        )}
+
+        {kind === "socks" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M24 16h8v18l6 6v8h-9l-5-5V16z" />
+            <path d="M24 20h8m-8 4h8" />
+          </svg>
+        )}
+
+        {kind === "apparel" && (
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-muted-foreground/60 transition-colors group-hover:text-primary">
+            <path d="M32 14a4 4 0 0 0-4 4c0 2 2 3 4 3 2 0 4 1 4 3 0 2-2 4-4 4" />
+            <path d="M16 34l16-6 16 6v16H16V34z" />
+            <path d="M32 28v22" />
+          </svg>
+        )}
+
+        <span className="mt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+          {label}
+        </span>
+      </div>
+
+      <div className="absolute bottom-3 left-0 right-0 text-center">
+        <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-muted-foreground/35">
+          ILoveMyBlunts Atelier
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { add, wishlist, toggleWishlist } = useStore();
-  const [selectedColor, setSelectedColor] = useState("Black");
-
   const liked = wishlist.includes(product.id);
   const soldOut = product.stock === 0;
-  const primaryImage = product.images[0];
-  const secondaryImage = product.images[1];
-  const quickAddSize = product.sizes[1] ?? product.sizes[0];
+  const firstImage = product.images?.[0] || "";
+  const secondImage = product.images?.[1] || firstImage;
+  const quickSize = product.sizes[1] ?? product.sizes[0];
+  const apparelKind = detectApparelKind(product.category, product.name);
 
   return (
-    <article className="group relative flex flex-col">
-      {/* Product Image / Garment Canvas */}
+    <article className="group relative">
       <Link
         to="/product/$slug"
         params={{ slug: product.slug }}
-        className="block overflow-hidden rounded-2xl bg-surface"
+        className="block overflow-hidden rounded-xl bg-surface"
       >
-        <div className="relative aspect-[4/5]">
-          {primaryImage ? (
-            <img
-              src={primaryImage}
-              alt={product.name}
-              loading={priority ? "eager" : "lazy"}
-              className="absolute inset-0 h-full w-full object-cover transition-all duration-[1100ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-[1.06] group-hover:opacity-0"
-            />
+        <div className="relative aspect-[4/5] bg-muted/20">
+          {firstImage ? (
+            <>
+              <img
+                src={firstImage}
+                alt={product.name}
+                width={1024}
+                height={1536}
+                loading={priority ? "eager" : "lazy"}
+                className="absolute inset-0 h-full w-full object-cover transition-[transform,opacity] duration-700 [transition-timing-function:var(--ease-lux)] group-hover:scale-[1.04] group-hover:opacity-0"
+              />
+              {secondImage && secondImage !== firstImage && (
+                <img
+                  src={secondImage}
+                  alt=""
+                  aria-hidden="true"
+                  width={1024}
+                  height={1536}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full scale-[1.02] object-cover opacity-0 transition-[transform,opacity] duration-700 [transition-timing-function:var(--ease-lux)] group-hover:scale-100 group-hover:opacity-100"
+                />
+              )}
+            </>
           ) : (
-            <GarmentArtwork product={product} selectedColor={selectedColor} />
+            <ApparelSilhouette kind={apparelKind} label={product.category} />
           )}
-          {secondaryImage && (
-            <img
-              src={secondaryImage}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition-all duration-[1100ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-100 group-hover:opacity-100"
-            />
-          )}
+
           {(product.badge || soldOut) && (
-            <span className="absolute left-4 top-4 rounded-full bg-background/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em]">
+            <span className="absolute left-3 top-3 rounded-full bg-background/90 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur">
               {soldOut ? "Sold out" : product.badge}
             </span>
           )}
         </div>
       </Link>
 
-      {/* Wishlist Button */}
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={liked ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
         onClick={() => toggleWishlist(product.id)}
-        className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-background/80 opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100"
+        className="absolute right-3 top-3 bg-background/90 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
       >
         <Heart className={cn("h-4 w-4", liked && "fill-current")} strokeWidth={1.5} />
-      </button>
+      </Button>
 
-      {/* Desktop Quick Add Button */}
-      {!soldOut && (
-        <button
+      {!soldOut && quickSize && (
+        <Button
           type="button"
-          disabled={!quickAddSize}
-          onClick={() => quickAddSize && add(product, quickAddSize)}
-          className="absolute bottom-[118px] left-1/2 hidden -translate-x-1/2 translate-y-3 rounded-full bg-primary px-7 py-3 text-[11px] uppercase tracking-[0.2em] text-primary-foreground opacity-0 shadow-lift transition-all duration-500 [transition-timing-function:var(--ease-lux)] group-hover:translate-y-0 group-hover:opacity-100 sm:block"
+          size="sm"
+          onClick={() => add(product, quickSize, 1)}
+          className="absolute bottom-[88px] left-1/2 hidden -translate-x-1/2 translate-y-2 opacity-0 transition-[transform,opacity] group-hover:translate-y-0 group-hover:opacity-100 sm:inline-flex"
         >
           Quick add
-        </button>
+        </Button>
       )}
 
-      {/* Color Selection Swatches */}
-      <div className="mt-3 flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          {DEFAULT_BLANK_COLORS.map((c) => {
-            const isSelected = selectedColor === c.name;
-            return (
-              <button
-                key={c.name}
-                type="button"
-                onClick={() => setSelectedColor(c.name)}
-                title={`Select ${c.name}`}
-                aria-label={`Select ${c.name}`}
-                className={cn(
-                  "relative grid h-6 w-6 place-items-center rounded-full border transition-all",
-                  c.border,
-                  isSelected
-                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background scale-105"
-                    : "opacity-80 hover:opacity-100"
-                )}
-                style={{ backgroundColor: c.hex }}
-              >
-                {isSelected && (
-                  <Check
-                    className={cn(
-                      "h-3 w-3",
-                      c.name === "White" ? "text-neutral-900" : "text-white"
-                    )}
-                    strokeWidth={2.5}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {selectedColor}
-        </span>
-      </div>
-
-      {/* Title, Category & Price */}
-      <div className="flex items-start justify-between gap-4 px-1 pt-2 pb-3">
+      <div className="flex items-start justify-between gap-3 px-1 py-4">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">
             <Link to="/product/$slug" params={{ slug: product.slug }}>
               {product.name}
             </Link>
           </h3>
-          <p className="mt-0.5 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
             {product.category}
           </p>
         </div>
@@ -136,79 +188,4 @@ export function ProductCard({ product, priority }: { product: Product; priority?
   );
 }
 
-export function GarmentArtwork({
-  product,
-  selectedColor = "Black",
-}: {
-  product: Product;
-  selectedColor?: string;
-}) {
-  const garment = (() => {
-    switch (product.category) {
-      case "T-Shirts":
-        return (
-          <path d="M139 92 92 109 40 136l34 78 39-21v157h174V193l39 21 34-78-52-27-47-17c-8 25-26 39-61 39s-53-14-61-39Z" />
-        );
-      case "Vests":
-        return (
-          <path d="M147 92c8 28 24 43 53 43s45-15 53-43l42 17 20 57-42 22-18-15v177H145V173l-18 15-42-22 20-57Z" />
-        );
-      case "Hoodies":
-        return (
-          <>
-            <path d="M157 92c-6-35 11-56 43-56s49 21 43 56l-18 26h-50Z" />
-            <path d="m157 92-47 18-51 26 34 78 38-21v157h138V193l38 21 34-78-51-26-47-18c-8 27-24 41-43 41s-35-14-43-41Z" />
-          </>
-        );
-      case "Jackets":
-        return (
-          <>
-            <path d="m150 92-44 18-51 26 34 78 38-21v157h146V193l38 21 34-78-51-26-44-18c-7 25-24 39-50 39s-43-14-50-39Z" />
-            <path d="M216 131v219" fill="none" stroke="currentColor" strokeWidth="6" />
-          </>
-        );
-      case "Trousers":
-        return (
-          <path d="M112 74h208l-12 81-18 198h-76l-7-142-7 142h-76l-18-198Z" />
-        );
-      case "Beanies":
-        return (
-          <>
-            <path d="M104 235c0-77 49-137 112-137s112 60 112 137v47H104Z" />
-            <path d="M90 251h252v72H90z" />
-          </>
-        );
-    }
-  })();
-
-  const isWhite = selectedColor.toLowerCase() === "white";
-
-  return (
-    <div
-      className={cn(
-        "absolute inset-0 grid place-items-center overflow-hidden transition-colors duration-300",
-        isWhite ? "bg-neutral-100 dark:bg-neutral-900" : "bg-surface"
-      )}
-      aria-hidden="true"
-    >
-      <span className="absolute left-4 top-4 rounded-full border border-border bg-background/85 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-        {product.category}
-      </span>
-      <svg
-        viewBox="0 0 432 432"
-        className={cn(
-          "h-[74%] w-[74%] transition-all duration-300",
-          isWhite
-            ? "text-white drop-shadow-sm stroke-neutral-300 dark:stroke-neutral-700"
-            : "text-foreground/15 stroke-foreground/40"
-        )}
-        fill="currentColor"
-      >
-        <g strokeWidth="5" strokeLinejoin="round">
-          {garment}
-        </g>
-      </svg>
-    </div>
-  );
-}
 
