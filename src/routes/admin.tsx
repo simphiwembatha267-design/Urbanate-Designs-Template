@@ -286,7 +286,7 @@ export function AdminDashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-5 pb-28 pt-10 md:px-10">
+    <div className="mx-auto max-w-[1440px] px-5 pb-28 pt-24 sm:pt-28 md:px-10">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <div>
@@ -1010,4 +1010,5 @@ export function AdminDashboard() {
     </div>
   );
 }
+
 
