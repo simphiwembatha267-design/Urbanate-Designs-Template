@@ -1,3 +1,10 @@
+export type ColorVariant = {
+  name: string;
+  hex: string;
+  image?: string;
+  border?: string;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -5,6 +12,7 @@ export type Product = {
   price: number;
   category: (typeof categories)[number];
   images: string[];
+  colorVariants?: ColorVariant[];
   badge?: "New" | "Best Seller" | "Low Stock";
   sizes: string[];
   stock: number;
@@ -15,7 +23,38 @@ export type Product = {
   salePrice?: number;
 };
 
-export const categories = ["T-Shirts", "Vests", "Hoodies", "Jackets", "Trousers", "Beanies"] as const;
+export const categories = [
+  "T-Shirts",
+  "Vests",
+  "Hoodies",
+  "Jackets",
+  "Trousers",
+  "Beanies",
+] as const;
+
+// 15 curated manufacturer blank colors matching your reference
+export const BLANK_COLOR_PALETTE: ColorVariant[] = [
+  { name: "Ash Black", hex: "#1F1F1F", border: "border-neutral-800" },
+  { name: "Black", hex: "#111111", border: "border-neutral-800" },
+  { name: "Heather Grey", hex: "#B8BCC2", border: "border-neutral-400" },
+  { name: "Cement", hex: "#8E9297", border: "border-neutral-500" },
+  { name: "Shadow", hex: "#52565B", border: "border-neutral-600" },
+  { name: "Navy", hex: "#0E1D38", border: "border-neutral-800" },
+  { name: "Forest Green", hex: "#1B332A", border: "border-neutral-800" },
+  { name: "Red", hex: "#E11D2A", border: "border-red-700" },
+  { name: "Purple", hex: "#7C1FE2", border: "border-purple-700" },
+  { name: "Baby Blue", hex: "#C8DDE5", border: "border-neutral-300" },
+  { name: "Mauve", hex: "#784457", border: "border-neutral-700" },
+  { name: "Deep Pink", hex: "#F7A8B8", border: "border-neutral-300" },
+  { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
+  { name: "Sand", hex: "#D4C5B2", border: "border-neutral-400" },
+  { name: "Olive", hex: "#63662A", border: "border-neutral-700" },
+];
+
+export const DEFAULT_BLANK_COLORS: ColorVariant[] = [
+  { name: "Black", hex: "#111111", border: "border-neutral-800" },
+  { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
+];
 
 export const products: Product[] = [
   {
@@ -25,9 +64,17 @@ export const products: Product[] = [
     price: 490,
     category: "T-Shirts",
     images: [],
+    colorVariants: [
+      { name: "Black", hex: "#111111", border: "border-neutral-800" },
+      { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
+      { name: "Heather Grey", hex: "#B8BCC2", border: "border-neutral-400" },
+      { name: "Ash Black", hex: "#1F1F1F", border: "border-neutral-800" },
+      { name: "Forest Green", hex: "#1B332A", border: "border-neutral-800" },
+      { name: "Red", hex: "#E11D2A", border: "border-red-700" },
+    ],
     sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 42,
-    description: "A clean, undecorated T-shirt blank, ready for your label, print, or embroidery.",
+    description: "A clean, undecorated 240GSM T-shirt blank, ready for your label, screen print, or embroidery.",
     createdAt: 6,
     sold: 640,
   },
@@ -38,9 +85,14 @@ export const products: Product[] = [
     price: 550,
     category: "Vests",
     images: [],
+    colorVariants: [
+      { name: "Black", hex: "#111111", border: "border-neutral-800" },
+      { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
+      { name: "Heather Grey", hex: "#B8BCC2", border: "border-neutral-400" },
+    ],
     sizes: ["S", "M", "L", "XL", "2XL"],
-    stock: 9,
-    description: "An undecorated vest blank, ready to customize with your own branding.",
+    stock: 19,
+    description: "An undecorated heavyweight vest blank, ready to customize with your own branding.",
     createdAt: 3,
     sold: 180,
   },
@@ -51,9 +103,17 @@ export const products: Product[] = [
     price: 790,
     category: "Hoodies",
     images: [],
+    colorVariants: [
+      { name: "Ash Black", hex: "#1F1F1F", border: "border-neutral-800" },
+      { name: "Black", hex: "#111111", border: "border-neutral-800" },
+      { name: "Heather Grey", hex: "#B8BCC2", border: "border-neutral-400" },
+      { name: "Navy", hex: "#0E1D38", border: "border-neutral-800" },
+      { name: "Forest Green", hex: "#1B332A", border: "border-neutral-800" },
+      { name: "Red", hex: "#E11D2A", border: "border-red-700" },
+    ],
     sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 21,
-    description: "A plain pullover hoodie blank, ready for print, embroidery, or resale.",
+    description: "450GSM heavyweight plain pullover hoodie blank, ready for direct-to-garment, puff print, embroidery, or retail resale.",
     createdAt: 5,
     sold: 140,
   },
@@ -64,9 +124,15 @@ export const products: Product[] = [
     price: 1290,
     category: "Jackets",
     images: [],
+    colorVariants: [
+      { name: "Black", hex: "#111111", border: "border-neutral-800" },
+      { name: "Cement", hex: "#8E9297", border: "border-neutral-500" },
+      { name: "Shadow", hex: "#52565B", border: "border-neutral-600" },
+      { name: "Olive", hex: "#63662A", border: "border-neutral-700" },
+    ],
     sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 14,
-    description: "An undecorated jacket blank, ready to carry your label or custom finish.",
+    description: "An undecorated canvas workwear jacket blank, ready to carry your custom woven label or hardware.",
     createdAt: 4,
     sold: 210,
   },
@@ -77,9 +143,14 @@ export const products: Product[] = [
     price: 520,
     category: "Trousers",
     images: [],
+    colorVariants: [
+      { name: "Black", hex: "#111111", border: "border-neutral-800" },
+      { name: "Shadow", hex: "#52565B", border: "border-neutral-600" },
+      { name: "Sand", hex: "#D4C5B2", border: "border-neutral-400" },
+    ],
     sizes: ["S", "M", "L", "XL", "2XL"],
     stock: 33,
-    description: "A simple trouser blank, ready for your brand's own print or finishing.",
+    description: "A relaxed carpenter trouser blank with double-knee panels, ready for your brand's finishing.",
     createdAt: 2,
     sold: 95,
   },
@@ -90,15 +161,20 @@ export const products: Product[] = [
     price: 390,
     category: "Beanies",
     images: [],
+    colorVariants: [
+      { name: "Black", hex: "#111111", border: "border-neutral-800" },
+      { name: "Heather Grey", hex: "#B8BCC2", border: "border-neutral-400" },
+      { name: "Navy", hex: "#0E1D38", border: "border-neutral-800" },
+      { name: "Forest Green", hex: "#1B332A", border: "border-neutral-800" },
+    ],
     sizes: ["One Size"],
-    stock: 4,
-    description: "An undecorated beanie blank, ready for your own branding.",
+    stock: 24,
+    description: "A 100% acrylic rib knit beanie blank, ready for your woven patch or direct embroidery.",
     createdAt: 1,
     sold: 320,
   },
 ];
 
-// Read live products updated from the Admin Dashboard
 export function getLiveProducts(): Product[] {
   if (typeof window === "undefined") return products;
   try {
@@ -110,14 +186,17 @@ export function getLiveProducts(): Product[] {
       }
     }
   } catch {
-    // fallback to static list
+    // fallback
   }
   return products;
 }
 
 export const findProduct = (slug: string) => {
   const live = getLiveProducts();
-  return live.find((p) => p.slug === slug || p.id === slug) ?? products.find((p) => p.slug === slug);
+  return (
+    live.find((p) => p.slug === slug || p.id === slug) ??
+    products.find((p) => p.slug === slug)
+  );
 };
 
 export const formatPrice = (v: number) =>
@@ -131,5 +210,6 @@ export const BRAND_NAME = "Urbanate Designs";
 export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
 export const WHATSAPP = "+27 72 719 8738";
 export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
 
 
