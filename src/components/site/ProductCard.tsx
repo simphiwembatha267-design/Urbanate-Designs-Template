@@ -1,24 +1,40 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, Check } from "lucide-react";
-import { formatPrice, type Product } from "@/data/products";
+import { Heart } from "lucide-react";
+import {
+  formatPrice,
+  DEFAULT_BLANK_COLORS,
+  type Product,
+  type ColorVariant,
+} from "@/data/products";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-// Standard manufacturer blank colors
-export const DEFAULT_BLANK_COLORS = [
-  { name: "Black", hex: "#111111", border: "border-neutral-800" },
-  { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
-];
+export { DEFAULT_BLANK_COLORS };
 
-export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
+export function ProductCard({
+  product,
+  priority,
+}: {
+  product: Product;
+  priority?: boolean;
+}) {
   const { add, wishlist, toggleWishlist } = useStore();
-  const [selectedColor, setSelectedColor] = useState("Black");
+
+  const colors: ColorVariant[] =
+    product.colorVariants && product.colorVariants.length > 0
+      ? product.colorVariants
+      : DEFAULT_BLANK_COLORS;
+
+  const [selectedColor, setSelectedColor] = useState(colors[0]?.name ?? "Black");
+
+  const activeVariant = colors.find((c) => c.name === selectedColor);
+  const activeColorImage = activeVariant?.image || null;
+  const fallbackImage = product.images && product.images.length > 0 ? product.images[0] : null;
+  const displayImage = activeColorImage || fallbackImage;
 
   const liked = wishlist.includes(product.id);
   const soldOut = product.stock === 0;
-  const primaryImage = product.images && product.images.length > 0 ? product.images[0] : null;
-  const secondaryImage = product.images && product.images.length > 1 ? product.images[1] : null;
   const quickAddSize = product.sizes[1] ?? product.sizes[0];
 
   return (
@@ -30,31 +46,21 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         className="block overflow-hidden rounded-2xl bg-surface"
       >
         <div className="relative aspect-[4/5] bg-surface">
-          {primaryImage ? (
+          {displayImage ? (
             <img
-              src={primaryImage}
-              alt={product.name}
+              src={displayImage}
+              alt={`${product.name} - ${selectedColor}`}
               loading={priority ? "eager" : "lazy"}
-              className="absolute inset-0 h-full w-full object-cover transition-all duration-[1100ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-[1.05]"
+              className="absolute inset-0 h-full w-full object-cover transition-all duration-500 group-hover:scale-[1.04]"
             />
           ) : (
             <GarmentArtwork product={product} selectedColor={selectedColor} />
           )}
 
-          {secondaryImage && (
-            <img
-              src={secondaryImage}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition-all duration-[1100ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-100 group-hover:opacity-100"
-            />
-          )}
-
           {(product.badge || soldOut || product.onSale) && (
             <span
               className={cn(
-                "absolute left-4 top-4 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] backdrop-blur",
+                "absolute left-3.5 top-3.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] backdrop-blur",
                 product.onSale
                   ? "bg-rose-600 text-white"
                   : soldOut
@@ -73,7 +79,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         type="button"
         aria-label={liked ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
         onClick={() => toggleWishlist(product.id)}
-        className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-background/80 opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100"
+        className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-background/80 opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100"
       >
         <Heart className={cn("h-4 w-4", liked && "fill-current")} strokeWidth={1.5} />
       </button>
@@ -84,71 +90,67 @@ export function ProductCard({ product, priority }: { product: Product; priority?
           type="button"
           disabled={!quickAddSize}
           onClick={() => quickAddSize && add(product, quickAddSize, 1, selectedColor)}
-          className="absolute bottom-[118px] left-1/2 hidden -translate-x-1/2 translate-y-3 rounded-full bg-primary px-7 py-3 text-[11px] uppercase tracking-[0.2em] text-primary-foreground opacity-0 shadow-lift transition-all duration-500 [transition-timing-function:var(--ease-lux)] group-hover:translate-y-0 group-hover:opacity-100 sm:block"
+          className="absolute bottom-[115px] left-1/2 hidden -translate-x-1/2 translate-y-3 rounded-full bg-primary px-6 py-2.5 text-[11px] uppercase tracking-[0.2em] text-primary-foreground opacity-0 shadow-lift transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:block"
         >
           Quick add
         </button>
       )}
 
-      {/* Color Selection Swatches */}
+      {/* Clean Color Dots Row (Matching Reference Screenshot 4) */}
       <div className="mt-3 flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          {DEFAULT_BLANK_COLORS.map((c) => {
+        <div className="flex flex-wrap items-center gap-1.5">
+          {colors.slice(0, 7).map((c) => {
             const isSelected = selectedColor === c.name;
             return (
               <button
                 key={c.name}
                 type="button"
                 onClick={() => setSelectedColor(c.name)}
-                title={`Select ${c.name}`}
-                aria-label={`Select ${c.name}`}
+                title={c.name}
+                aria-label={`View ${c.name} colorway`}
                 className={cn(
-                  "relative grid h-6 w-6 place-items-center rounded-full border transition-all",
-                  c.border,
+                  "relative h-4 w-4 rounded-full border transition-transform",
+                  c.border || "border-border",
                   isSelected
-                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background scale-105"
-                    : "opacity-80 hover:opacity-100"
+                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background scale-110"
+                    : "opacity-75 hover:opacity-100 hover:scale-105"
                 )}
                 style={{ backgroundColor: c.hex }}
-              >
-                {isSelected && (
-                  <Check
-                    className={cn(
-                      "h-3 w-3",
-                      c.name === "White" ? "text-neutral-900" : "text-white"
-                    )}
-                    strokeWidth={2.5}
-                  />
-                )}
-              </button>
+              />
             );
           })}
+          {colors.length > 7 && (
+            <span className="text-[10px] font-medium text-muted-foreground pl-0.5">
+              +{colors.length - 7}
+            </span>
+          )}
         </div>
-        <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {selectedColor}
         </span>
       </div>
 
-      {/* Title, Category & Price */}
-      <div className="flex items-start justify-between gap-4 px-1 pt-2 pb-3">
+      {/* Title & Price */}
+      <div className="flex items-start justify-between gap-3 px-1 pt-2 pb-2">
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold">
+          <h3 className="truncate text-xs font-semibold uppercase tracking-wider">
             <Link to="/product/$slug" params={{ slug: product.slug }}>
               {product.name}
             </Link>
           </h3>
-          <p className="mt-0.5 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
             {product.category}
           </p>
         </div>
         <div className="shrink-0 text-right">
           {product.onSale && product.salePrice ? (
             <div className="flex flex-col items-end">
-              <span className="text-sm font-bold text-rose-600">{formatPrice(product.salePrice)}</span>
+              <span className="text-xs font-bold text-rose-600">{formatPrice(product.salePrice)}</span>
               <span className="text-[10px] line-through text-muted-foreground">{formatPrice(product.price)}</span>
             </div>
           ) : (
-            <p className="text-sm font-semibold">{formatPrice(product.price)}</p>
+            <p className="text-xs font-semibold">{formatPrice(product.price)}</p>
           )}
         </div>
       </div>
@@ -231,6 +233,7 @@ export function GarmentArtwork({
     </div>
   );
 }
+
 
 
 
