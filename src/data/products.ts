@@ -11,6 +11,8 @@ export type Product = {
   description: string;
   createdAt: number;
   sold: number;
+  onSale?: boolean;
+  salePrice?: number;
 };
 
 export const categories = ["T-Shirts", "Vests", "Hoodies", "Jackets", "Trousers", "Beanies"] as const;
@@ -96,7 +98,27 @@ export const products: Product[] = [
   },
 ];
 
-export const findProduct = (slug: string) => products.find((p) => p.slug === slug);
+// Read live products updated from the Admin Dashboard
+export function getLiveProducts(): Product[] {
+  if (typeof window === "undefined") return products;
+  try {
+    const raw = window.localStorage.getItem("urbanate_custom_products");
+    if (raw) {
+      const parsed = JSON.parse(raw) as Product[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // fallback to static list
+  }
+  return products;
+}
+
+export const findProduct = (slug: string) => {
+  const live = getLiveProducts();
+  return live.find((p) => p.slug === slug || p.id === slug) ?? products.find((p) => p.slug === slug);
+};
 
 export const formatPrice = (v: number) =>
   new Intl.NumberFormat("en-ZA", {
@@ -109,4 +131,5 @@ export const BRAND_NAME = "Urbanate Designs";
 export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
 export const WHATSAPP = "+27 72 719 8738";
 export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
 
