@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { products, type Product } from "@/data/products";
+import { getLiveProducts, products, type Product } from "@/data/products";
 
 export type CartLine = {
   id: string;
@@ -18,11 +18,13 @@ export type CartLine = {
 };
 
 type StoreValue = {
+  catalog: Product[];
+  refreshCatalog: () => void;
   lines: CartLine[];
   cartOpen: boolean;
   setCartOpen: (v: boolean) => void;
   clearCart: () => void;
-  add: (product: Product, size: string, qty?: number) => void;
+  add: (product: Product, size: string, qty?: number, color?: string) => void;
   remove: (id: string, size: string) => void;
   setQty: (id: string, size: string, qty: number) => void;
   count: number;
@@ -46,36 +48,59 @@ const read = <T,>(key: string, fallback: T): T => {
 };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const [catalog, setCatalog] = useState<Product[]>(products);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
+
   const clearCart = useCallback(() => setLines([]), []);
 
+  const refreshCatalog = useCallback(() => {
+    setCatalog(getLiveProducts());
+  }, []);
+
   useEffect(() => {
+    refreshCatalog();
     setLines(read<CartLine[]>("ao_cart", []));
     setWishlist(read<string[]>("ao_wishlist", []));
     const t = read<"light" | "dark">("ao_theme", "light");
     setTheme(t);
     document.documentElement.classList.toggle("dark", t === "dark");
-  }, []);
+
+    // Listen to admin updates in current and other tabs
+    const handleUpdate = () => refreshCatalog();
+    window.addEventListener("storage", handleUpdate);
+    window.addEventListener("urbanate_custom_products_updated", handleUpdate);
+
+    return () => {
+      window.removeEventListener("storage", handleUpdate);
+      window.removeEventListener("urbanate_custom_products_updated", handleUpdate);
+    };
+  }, [refreshCatalog]);
 
   useEffect(() => {
     window.localStorage.setItem("ao_cart", JSON.stringify(lines));
   }, [lines]);
+
   useEffect(() => {
     window.localStorage.setItem("ao_wishlist", JSON.stringify(wishlist));
   }, [wishlist]);
 
-  const add = useCallback((product: Product, size: string, qty = 1) => {
+  const add = useCallback((product: Product, size: string, qty = 1, color?: string) => {
     setLines((prev) => {
-      const found = prev.find((l) => l.id === product.id && l.size === size);
-      if (found) {
-        return prev.map((l) =>
-          l.id === product.id && l.size === size ? { ...l, qty: l.qty + qty } : l,
-        );
+      const idx = prev.findIndex(
+        (l) => l.id === product.id && l.size === size && (color ? l.color === color : true)
+      );
+      if (idx >= 0) {
+        const next = [...prev];
+        const existing = next[idx];
+        if (existing) {
+          next[idx] = { ...existing, qty: existing.qty + qty };
+        }
+        return next;
       }
-      return [...prev, { id: product.id, slug: product.slug, size, qty }];
+      return [...prev, { id: product.id, slug: product.slug, size, color: color || "Black", qty }];
     });
     setCartOpen(true);
   }, []);
@@ -85,58 +110,84 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setQty = useCallback((id: string, size: string, qty: number) => {
+    if (qty <= 0) {
+      setLines((prev) => prev.filter((l) => !(l.id === id && l.size === size)));
+      return;
+    }
     setLines((prev) =>
-      qty <= 0
-        ? prev.filter((l) => !(l.id === id && l.size === size))
-        : prev.map((l) => (l.id === id && l.size === size ? { ...l, qty } : l)),
+      prev.map((l) => (l.id === id && l.size === size ? { ...l, qty } : l))
     );
   }, []);
 
   const toggleWishlist = useCallback((id: string) => {
-    setWishlist((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setWishlist((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
+      const next = prev === "dark" ? "light" : "dark";
+      window.localStorage.setItem("ao_theme", next);
       document.documentElement.classList.toggle("dark", next === "dark");
-      window.localStorage.setItem("ao_theme", JSON.stringify(next));
       return next;
     });
   }, []);
 
-  const { count, subtotal } = useMemo(() => {
-    let c = 0;
-    let s = 0;
-    for (const l of lines) {
-      const p = products.find((x) => x.id === l.id);
-      c += l.qty;
-      if (p) s += p.price * l.qty;
-    }
-    return { count: c, subtotal: s };
-  }, [lines]);
+  const count = useMemo(() => lines.reduce((acc, l) => acc + l.qty, 0), [lines]);
 
-  const value: StoreValue = {
-    lines,
-    cartOpen,
-    setCartOpen,
-    clearCart,
-    add,
-    remove,
-    setQty,
-    count,
-    subtotal,
-    wishlist,
-    toggleWishlist,
-    theme,
-    toggleTheme,
-  };
+  const subtotal = useMemo(
+    () =>
+      lines.reduce((acc, line) => {
+        const p = catalog.find((x) => x.id === line.id) ?? products.find((x) => x.id === line.id);
+        const effectivePrice = p?.onSale && p.salePrice ? p.salePrice : (p?.price ?? 0);
+        return acc + effectivePrice * line.qty;
+      }, 0),
+    [lines, catalog]
+  );
+
+  const value = useMemo<StoreValue>(
+    () => ({
+      catalog,
+      refreshCatalog,
+      lines,
+      cartOpen,
+      setCartOpen,
+      clearCart,
+      add,
+      remove,
+      setQty,
+      count,
+      subtotal,
+      wishlist,
+      toggleWishlist,
+      theme,
+      toggleTheme,
+    }),
+    [
+      catalog,
+      refreshCatalog,
+      lines,
+      cartOpen,
+      clearCart,
+      add,
+      remove,
+      setQty,
+      count,
+      subtotal,
+      wishlist,
+      toggleWishlist,
+      theme,
+      toggleTheme,
+    ]
+  );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
 export function useStore() {
   const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error("useStore must be used inside StoreProvider");
+  if (!ctx) throw new Error("useStore must be used within StoreProvider");
   return ctx;
 }
+
