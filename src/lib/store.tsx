@@ -25,8 +25,8 @@ type StoreValue = {
   setCartOpen: (v: boolean) => void;
   clearCart: () => void;
   add: (product: Product, size: string, qty?: number, color?: string) => void;
-  remove: (id: string, size: string) => void;
-  setQty: (id: string, size: string, qty: number) => void;
+  remove: (id: string, size: string, color?: string) => void;
+  setQty: (id: string, size: string, qty: number, color?: string) => void;
   count: number;
   subtotal: number;
   wishlist: string[];
@@ -88,9 +88,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [wishlist]);
 
   const add = useCallback((product: Product, size: string, qty = 1, color?: string) => {
+    const chosenColor = color || "Black";
     setLines((prev) => {
       const idx = prev.findIndex(
-        (l) => l.id === product.id && l.size === size && (color ? l.color === color : true)
+        (l) => l.id === product.id && l.size === size && (l.color || "Black") === chosenColor
       );
       if (idx >= 0) {
         const next = [...prev];
@@ -100,22 +101,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         return next;
       }
-      return [...prev, { id: product.id, slug: product.slug, size, color: color || "Black", qty }];
+      return [...prev, { id: product.id, slug: product.slug, size, color: chosenColor, qty }];
     });
     setCartOpen(true);
   }, []);
 
-  const remove = useCallback((id: string, size: string) => {
-    setLines((prev) => prev.filter((l) => !(l.id === id && l.size === size)));
+  const remove = useCallback((id: string, size: string, color?: string) => {
+    setLines((prev) =>
+      prev.filter(
+        (l) => !(l.id === id && l.size === size && (color ? (l.color || "Black") === color : true))
+      )
+    );
   }, []);
 
-  const setQty = useCallback((id: string, size: string, qty: number) => {
+  const setQty = useCallback((id: string, size: string, qty: number, color?: string) => {
     if (qty <= 0) {
-      setLines((prev) => prev.filter((l) => !(l.id === id && l.size === size)));
+      setLines((prev) =>
+        prev.filter(
+          (l) => !(l.id === id && l.size === size && (color ? (l.color || "Black") === color : true))
+        )
+      );
       return;
     }
     setLines((prev) =>
-      prev.map((l) => (l.id === id && l.size === size ? { ...l, qty } : l))
+      prev.map((l) =>
+        l.id === id && l.size === size && (color ? (l.color || "Black") === color : true)
+          ? { ...l, qty }
+          : l
+      )
     );
   }, []);
 
