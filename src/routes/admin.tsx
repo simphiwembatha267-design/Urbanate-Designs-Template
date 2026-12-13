@@ -41,6 +41,11 @@ import {
   type Product,
 } from "@/data/products";
 import { cn } from "@/lib/utils";
+import {
+  type ColorVariant,
+  BLANK_COLOR_PALETTE,
+  DEFAULT_BLANK_COLORS,
+} from "@/components/admin/ColorwayManager";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -64,6 +69,7 @@ export interface BlankGarment extends Product {
   leadTime?: string;
   onSale?: boolean;
   salePrice?: number;
+  colorVariants?: ColorVariant[];
 }
 
 export interface Coupon {
@@ -1379,22 +1385,20 @@ export function AdminDashboard() {
 }
 
 // ================================================================
-// REUSABLE GARMENT FORM MODAL (ADD & EDIT)
+// REUSABLE GARMENT FORM MODAL (ADD & EDIT) — now with colorways
 // ================================================================
-function GarmentModal({
-  initialGarment,
-  onSave,
-  onClose,
-}: {
+interface GarmentModalProps {
   initialGarment: BlankGarment | null;
-  onSave: (garment: BlankGarment) => void;
   onClose: () => void;
-}) {
+  onSave: (garment: BlankGarment) => void;
+}
+
+function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
   const [name, setName] = useState(initialGarment?.name || "");
   const [category, setCategory] = useState<(typeof categories)[number]>(
     initialGarment?.category || "T-Shirts"
   );
-  const [price, setPrice] = useState(initialGarment?.price || 450);
+  const [price, setPrice] = useState(initialGarment?.price ?? 450);
   const [bulkPrice, setBulkPrice] = useState(
     initialGarment?.bulkPrice || (initialGarment?.price ? Math.round(initialGarment.price * 0.85) : 380)
   );
@@ -1412,41 +1416,53 @@ function GarmentModal({
   const [description, setDescription] = useState(
     initialGarment?.description || "Premium blank garment engineered for brand labels, screen printing, and embroidery."
   );
+
+  // Active color variants on this blank style
+  const [colorVariants, setColorVariants] = useState<ColorVariant[]>(() => {
+    if (initialGarment?.colorVariants && initialGarment.colorVariants.length > 0) {
+      return initialGarment.colorVariants;
+    }
+    return DEFAULT_BLANK_COLORS;
+  });
+
+  // Flat fallback image list — only used if no colorway ends up with a photo
   const [images, setImages] = useState<string[]>(initialGarment?.images || []);
   const [onSale, setOnSale] = useState(initialGarment?.onSale || false);
   const [salePrice, setSalePrice] = useState(initialGarment?.salePrice || 390);
 
-  const [imageUrlInput, setImageUrlInput] = useState("");
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleImageFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    for (const file of Array.from(files)) {
-      const compressed = await compressImageFile(file);
-      if (compressed) {
-        setImages((prev) => [...prev, compressed]);
+  // Toggle a color from the curated palette
+  const toggleColorVariant = (paletteColor: ColorVariant) => {
+    setColorVariants((prev) => {
+      const exists = prev.some((c) => c.name.toLowerCase() === paletteColor.name.toLowerCase());
+      if (exists) {
+        if (prev.length === 1) return prev; // Keep at least one color
+        return prev.filter((c) => c.name.toLowerCase() !== paletteColor.name.toLowerCase());
       }
-    }
+      return [...prev, paletteColor];
+    });
+  };
+
+  // Upload or replace photo for a specific colorway
+  const handleColorImageFile = async (colorName: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const compressed = await compressImageFile(file);
+    if (!compressed) return;
+
+    setColorVariants((prev) =>
+      prev.map((c) => (c.name === colorName ? { ...c, image: compressed } : c))
+    );
+
+    // Also register inside the fallback images array
+    setImages((prev) => (prev.includes(compressed) ? prev : [compressed, ...prev]));
     e.target.value = "";
   };
 
-  const handleAddImageUrl = () => {
-    if (!imageUrlInput.trim()) return;
-    setImages((prev) => [...prev, imageUrlInput.trim()]);
-    setImageUrlInput("");
-  };
-
-  const removeImage = (idx: number) => {
-    setImages((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const setPrimaryImage = (idx: number) => {
-    const target = images[idx];
-    if (!target) return;
-    const others = images.filter((_, i) => i !== idx);
-    setImages([target, ...others]);
+  const removeColorImage = (colorName: string) => {
+    setColorVariants((prev) =>
+      prev.map((c) => (c.name === colorName ? { ...c, image: undefined } : c))
+    );
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1456,6 +1472,13 @@ function GarmentModal({
     const slug = initialGarment?.slug
       ? initialGarment.slug
       : `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    // Collect photos from color variants; fall back to the plain images array
+    const allImages = colorVariants
+      .map((c) => c.image)
+      .filter((img): img is string => Boolean(img));
+
+    const finalImages = allImages.length > 0 ? allImages : images;
 
     const garment: BlankGarment = {
       id: initialGarment?.id || `urb-blank-${Date.now()}`,
@@ -1472,7 +1495,8 @@ function GarmentModal({
       tearAwayTag,
       sizes,
       description,
-      images,
+      colorVariants,
+      images: finalImages,
       createdAt: initialGarment?.createdAt || Date.now(),
       sold: initialGarment?.sold || 0,
       badge: initialGarment?.badge || "New",
@@ -1492,7 +1516,7 @@ function GarmentModal({
             <h2 className="font-display text-lg font-bold uppercase tracking-tight">
               {initialGarment ? "Edit Blank Garment" : "Add Blank Garment"}
             </h2>
-            <p className="text-[11px] text-muted-foreground">Manufacturer technical specs, photos & stock</p>
+            <p className="text-[11px] text-muted-foreground">Technical blanks specs, colorways & photos</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
             <X className="h-5 w-5" />
@@ -1500,103 +1524,31 @@ function GarmentModal({
         </div>
 
         {/* Scrollable Form Body */}
-        <form id="garment-modal-form" onSubmit={handleSubmit} className="overflow-y-auto p-5 sm:p-6 space-y-5 flex-1">
-          {/* Photo Manager */}
-          <div className="rounded-2xl border border-border bg-background p-4">
-            <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
-              <ImageIcon className="h-4 w-4 text-primary" /> Product Photos ({images.length})
-            </label>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              Upload photos from your phone or device (auto-optimized), or paste image links. First photo is cover.
-            </p>
-
-            {images.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                {images.map((img, idx) => (
-                  <div key={idx} className="group relative h-20 w-16 overflow-hidden rounded-xl border border-border bg-surface">
-                    <img src={img} alt="" className="h-full w-full object-cover" />
-                    <span className="absolute left-1 top-1 rounded bg-background/90 px-1 text-[9px] font-bold">
-                      {idx === 0 ? "Cover" : idx + 1}
-                    </span>
-                    <div className="absolute inset-0 flex items-center justify-center gap-1 bg-background/70 opacity-0 transition-opacity group-hover:opacity-100">
-                      {idx !== 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setPrimaryImage(idx)}
-                          className="rounded p-1 text-[9px] font-bold text-primary hover:underline"
-                        >
-                          Top
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeImage(idx)}
-                        className="rounded p-1 text-rose-500 hover:bg-rose-50"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*"
-                onChange={handleImageFiles}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 rounded-xl border border-dashed border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
-              >
-                <Upload className="h-3.5 w-3.5" /> Upload from Phone / Device
-              </button>
-            </div>
-
-            <div className="mt-3 flex gap-2">
-              <input
-                type="url"
-                placeholder="Or paste image URL (https://...)"
-                value={imageUrlInput}
-                onChange={(e) => setImageUrlInput(e.target.value)}
-                className="flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-xs outline-none focus:border-foreground"
-              />
-              <button
-                type="button"
-                onClick={handleAddImageUrl}
-                className="rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
-              >
-                Add Link
-              </button>
-            </div>
-          </div>
-
+        <form id="garment-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
           {/* Title & Category */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-muted-foreground">Garment Title</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Garment Title *
+              </label>
               <input
                 type="text"
                 required
-                placeholder="e.g. 240GSM Heavyweight Blank Tee"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-xs outline-none focus:border-foreground"
+                placeholder="e.g. 240GSM Heavyweight Blank Tee"
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-medium outline-none focus:border-foreground"
               />
             </div>
 
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-muted-foreground">Category</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Category
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as (typeof categories)[number])}
-                className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-xs outline-none focus:border-foreground"
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-medium outline-none focus:border-foreground"
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>
@@ -1607,38 +1559,45 @@ function GarmentModal({
             </div>
           </div>
 
-          {/* Pricing & Stock */}
-          <div className="grid grid-cols-3 gap-3">
+          {/* Pricing & Total Stock */}
+          <div className="grid gap-4 grid-cols-3">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Sample Price (ZAR)</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Sample Price (R)
+              </label>
               <input
                 type="number"
+                min={0}
                 required
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-xs font-bold outline-none focus:border-foreground"
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-foreground"
               />
             </div>
 
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Bulk Price (ZAR)</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Bulk Price (R)
+              </label>
               <input
                 type="number"
-                required
+                min={0}
                 value={bulkPrice}
                 onChange={(e) => setBulkPrice(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-xs font-bold outline-none focus:border-foreground"
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-foreground"
               />
             </div>
 
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Factory Stock</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Factory Stock
+              </label>
               <input
                 type="number"
-                required
+                min={0}
                 value={stock}
                 onChange={(e) => setStock(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-xs font-bold outline-none focus:border-foreground"
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-foreground"
               />
             </div>
           </div>
@@ -1669,6 +1628,145 @@ function GarmentModal({
                 />
               </div>
             )}
+          </div>
+
+          {/* COLORWAYS & COLOR PHOTOS */}
+          <div className="rounded-2xl border border-border bg-background/50 p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  Colorways & Color Photos
+                </h3>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Select available colors and attach the exact photo for each colorway.
+                </p>
+              </div>
+              <span className="text-[10px] font-bold text-muted-foreground">
+                {colorVariants.length} Active
+              </span>
+            </div>
+
+            {/* Quick Color Palette Selector */}
+            <div className="mt-4">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">
+                Click to toggle colorways for this style:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {BLANK_COLOR_PALETTE.map((p) => {
+                  const isActive = colorVariants.some(
+                    (c) => c.name.toLowerCase() === p.name.toLowerCase()
+                  );
+                  return (
+                    <button
+                      key={p.name}
+                      type="button"
+                      onClick={() => toggleColorVariant(p)}
+                      className={cn(
+                        "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all",
+                        isActive
+                          ? "border-foreground bg-foreground text-background shadow-sm"
+                          : "border-border bg-surface text-muted-foreground hover:border-foreground/50"
+                      )}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full border border-black/20"
+                        style={{ backgroundColor: p.hex }}
+                      />
+                      <span>{p.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Attached Photo for Each Active Color */}
+            <div className="mt-5 space-y-3">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+                Attach Photo for Each Colorway:
+              </p>
+
+              {colorVariants.map((c) => (
+                <div
+                  key={c.name}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="h-6 w-6 shrink-0 rounded-full border border-border"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold truncate">{c.name}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {c.image ? "Photo linked" : "No photo (showing garment silhouette)"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {c.image ? (
+                      <>
+                        <img
+                          src={c.image}
+                          alt={c.name}
+                          className="h-9 w-9 rounded-lg object-cover border border-border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeColorImage(c.name)}
+                          className="rounded-lg p-1.5 text-xs text-destructive hover:bg-destructive/10"
+                          title="Remove photo"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:border-foreground transition-colors">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>Upload Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleColorImageFile(c.name, e)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Sizes */}
+          <div>
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Available Blank Sizes
+            </label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {ALL_SIZES.map((sz) => {
+                const active = sizes.includes(sz);
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => {
+                      setSizes((prev) =>
+                        active ? prev.filter((s) => s !== sz) : [...prev, sz]
+                      );
+                    }}
+                    className={cn(
+                      "h-9 px-3 rounded-lg border text-xs font-semibold transition-colors",
+                      active
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground hover:border-foreground"
+                    )}
+                  >
+                    {sz}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Manufacturing Specs */}
@@ -1734,58 +1832,33 @@ function GarmentModal({
             </label>
           </div>
 
-          {/* Sizes */}
-          <div>
-            <label className="text-[11px] uppercase tracking-wider text-muted-foreground">Available Factory Sizes</label>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {ALL_SIZES.map((sz) => {
-                const isChecked = sizes.includes(sz);
-                return (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => {
-                      setSizes(isChecked ? sizes.filter((s) => s !== sz) : [...sizes, sz]);
-                    }}
-                    className={cn(
-                      "h-8 px-3 rounded-lg border text-xs font-semibold transition-colors",
-                      isChecked
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "border-border bg-background text-muted-foreground"
-                    )}
-                  >
-                    {sz}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Description */}
           <div>
-            <label className="text-[11px] uppercase tracking-wider text-muted-foreground">Description / Notes for Brands</label>
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Manufacturer Description
+            </label>
             <textarea
-              rows={2}
+              rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-xs outline-none focus:border-foreground"
+              className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 text-xs font-medium outline-none focus:border-foreground"
             />
           </div>
         </form>
 
         {/* Sticky Footer */}
-        <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4 sm:px-6 shrink-0">
+        <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-muted"
+            className="rounded-xl border border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-muted"
           >
             Cancel
           </button>
           <button
             type="submit"
-            form="garment-modal-form"
-            className="flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary-foreground shadow-lg hover:opacity-90"
+            form="garment-form"
+            className="flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-background hover:opacity-90 shadow-lift"
           >
             <CheckCircle className="h-4 w-4" /> Save & Publish Garment
           </button>
@@ -1794,6 +1867,7 @@ function GarmentModal({
     </div>
   );
 }
+
 
 
 
