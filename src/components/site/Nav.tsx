@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
 import { Wordmark } from "./Logo";
 import { useStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
 import { products } from "@/data/products";
 
 const links = [
@@ -30,26 +29,32 @@ export function Nav() {
 
   const activeCatalog = catalog?.length ? catalog : products;
   const results = q.trim()
-    ? activeCatalog.filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase())).slice(0, 5)
+    ? activeCatalog
+        .filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase()))
+        .slice(0, 5)
     : [];
 
   return (
     <header className="glass-panel fixed inset-x-0 top-0 z-50 border-b border-border text-foreground">
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-5 sm:h-20 md:px-10">
-        <button
-          type="button"
-          aria-label="Open menu"
-          onClick={() => setOpen(true)}
-          className="-ml-1 grid h-11 w-11 shrink-0 place-items-center lg:hidden"
-        >
-          <Menu className="h-5 w-5" strokeWidth={1.5} />
-        </button>
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-3 sm:h-20 sm:px-6 md:px-10">
+        {/* Left: Mobile hamburger & Logo */}
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-4">
+          <button
+            type="button"
+            aria-label="Open menu"
+            onClick={() => setOpen(true)}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-muted/60 lg:hidden"
+          >
+            <Menu className="h-5 w-5" strokeWidth={1.75} />
+          </button>
 
-        <Link to="/" className="shrink-0" aria-label="Urbanate Designs home">
-          <Wordmark />
-        </Link>
+          <Link to="/" className="flex min-w-0 shrink items-center" aria-label="Urbanate Designs home">
+            <Wordmark />
+          </Link>
+        </div>
 
-        <nav className="ml-10 hidden items-center gap-8 lg:flex">
+        {/* Desktop Navigation Links */}
+        <nav className="hidden items-center gap-8 lg:flex">
           {links.map((l) => (
             <Link
               key={l.label}
@@ -62,62 +67,68 @@ export function Nav() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        {/* Right Actions: Search, Theme, Wishlist, Account, and Prominent Cart Pill */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             aria-label="Search products"
             onClick={() => setSearchOpen((v) => !v)}
-            className="grid h-11 w-11 place-items-center transition-transform hover:scale-105"
+            className="grid h-9 w-9 place-items-center rounded-full transition-transform hover:scale-105 sm:h-10 sm:w-10"
           >
-            <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </button>
+
           <button
             type="button"
             aria-label="Toggle dark mode"
             onClick={toggleTheme}
-            className="hidden h-11 w-11 place-items-center transition-transform hover:scale-105 sm:grid"
+            className="hidden h-10 w-10 place-items-center rounded-full transition-transform hover:scale-105 sm:grid"
           >
             {theme === "dark" ? (
-              <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              <Sun className="h-[18px] w-[18px]" strokeWidth={1.75} />
             ) : (
-              <Moon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              <Moon className="h-[18px] w-[18px]" strokeWidth={1.75} />
             )}
           </button>
+
           <Link
             to="/wishlist"
             aria-label={`Wishlist, ${wishlist.length} items`}
-            className="relative hidden h-11 w-11 place-items-center transition-transform hover:scale-105 sm:grid"
+            className="relative hidden h-10 w-10 place-items-center rounded-full transition-transform hover:scale-105 sm:grid"
           >
-            <Heart className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            <Heart className="h-[18px] w-[18px]" strokeWidth={1.75} />
             {wishlist.length > 0 && (
               <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-foreground ring-2 ring-background" />
             )}
           </Link>
+
           <Link
             to="/account"
             aria-label="Account"
-            className="hidden h-11 w-11 place-items-center transition-transform hover:scale-105 sm:grid"
+            className="hidden h-10 w-10 place-items-center rounded-full transition-transform hover:scale-105 sm:grid"
           >
-            <User className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </Link>
 
-          {/* Prominent Cart Button & Badge */}
+          {/* Prominent High-Visibility Cart Pill Button */}
           <button
             type="button"
             aria-label={`Open cart, ${count} items`}
             onClick={() => setCartOpen(true)}
-            className="relative grid h-11 w-11 place-items-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+            className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-foreground px-3 text-background shadow-sm transition-all hover:opacity-90 active:scale-95 sm:h-10 sm:px-3.5"
           >
-            <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
-            {count > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1.5 text-[11px] font-black tracking-tight text-background shadow-md ring-2 ring-background">
-                {count > 99 ? "99+" : count}
-              </span>
-            )}
+            <ShoppingBag className="h-4 w-4" strokeWidth={2.2} />
+            <span className="text-[11px] font-black uppercase tracking-wider sm:text-xs">
+              Cart
+            </span>
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-background px-1 text-[10px] font-black leading-none text-foreground">
+              {count > 99 ? "99+" : count}
+            </span>
           </button>
         </div>
       </div>
 
+      {/* Search drawer */}
       {searchOpen && (
         <div className="border-t border-border bg-background text-foreground">
           <div className="mx-auto max-w-[1600px] px-5 py-6 md:px-10">
@@ -174,7 +185,27 @@ export function Nav() {
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="flex flex-col gap-6 px-8 py-10">
+          <div className="flex flex-col gap-6 px-6 py-6">
+            {/* Quick Cart Button inside Mobile Menu */}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setCartOpen(true);
+              }}
+              className="flex items-center justify-between rounded-2xl bg-foreground px-5 py-3.5 text-background shadow transition-transform active:scale-98"
+            >
+              <div className="flex items-center gap-3">
+                <ShoppingBag className="h-5 w-5" strokeWidth={2} />
+                <span className="font-display text-base font-bold uppercase tracking-wider">
+                  View Cart
+                </span>
+              </div>
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-background px-2 text-xs font-black text-foreground">
+                {count}
+              </span>
+            </button>
+
             {links.map((l) => (
               <Link
                 key={l.label}
@@ -192,6 +223,7 @@ export function Nav() {
     </header>
   );
 }
+
 
 
 
