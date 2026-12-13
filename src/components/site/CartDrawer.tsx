@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Minus, Plus, Trash2, X } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, X, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { formatPrice, products } from "@/data/products";
@@ -17,14 +17,17 @@ export function CartDrawer() {
 
   return (
     <>
+      {/* Backdrop */}
       <div
         onClick={() => setCartOpen(false)}
         aria-hidden="true"
         className={cn(
-          "fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] transition-opacity duration-300",
+          "fixed inset-0 z-[60] bg-black/60 backdrop-blur-[2px] transition-opacity duration-300",
           cartOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
       />
+
+      {/* Drawer Panel */}
       <aside
         aria-label="Shopping cart"
         className={cn(
@@ -54,45 +57,45 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {/* Drawer Body / Items List */}
+        {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto px-6">
           {lines.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-              <div className="grid h-16 w-16 place-items-center rounded-full bg-surface border border-border text-muted-foreground">
-                <GarmentArtwork
-                  product={{
-                    id: "empty",
-                    slug: "empty",
-                    name: "Blank",
-                    price: 0,
-                    category: "T-Shirts",
-                    images: [],
-                    sizes: ["M"],
-                    stock: 0,
-                    description: "",
-                    createdAt: 0,
-                    sold: 0,
-                  }}
-                  selectedColor="Black"
-                />
+            /* Clean Empty Cart State */
+            <div className="flex h-full flex-col items-center justify-center px-4 py-12 text-center">
+              <div className="relative mb-5 grid h-20 w-20 place-items-center rounded-2xl border border-border/80 bg-surface/70 text-muted-foreground shadow-xs">
+                <ShoppingBag className="h-9 w-9 text-muted-foreground/75" strokeWidth={1.25} />
+                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-background border border-border text-[10px] font-bold text-muted-foreground">
+                  0
+                </span>
               </div>
-              <div>
-                <p className="font-display text-sm font-bold uppercase tracking-[0.16em]">
-                  Your bag is empty
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Explore our manufacturer blanks catalog.
-                </p>
+
+              <h3 className="font-display text-sm font-bold uppercase tracking-[0.2em] text-foreground">
+                Your Bag Is Empty
+              </h3>
+              <p className="mt-2 max-w-[260px] text-xs leading-relaxed text-muted-foreground">
+                No blank apparel items added yet. Explore our Durban workshop styles to start your batch or sample order.
+              </p>
+
+              <div className="mt-6 flex flex-col gap-2.5 w-full max-w-[240px]">
+                <Link
+                  to="/"
+                  onClick={() => setCartOpen(false)}
+                  className="flex h-11 items-center justify-center gap-2 rounded-full bg-foreground text-background text-xs font-bold uppercase tracking-[0.18em] shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span>Explore Blanks</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  to="/shop"
+                  onClick={() => setCartOpen(false)}
+                  className="flex h-10 items-center justify-center rounded-full border border-border bg-surface text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  All Categories
+                </Link>
               </div>
-              <Link
-                to="/shop"
-                onClick={() => setCartOpen(false)}
-                className="mt-2 rounded-full bg-primary px-8 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-primary-foreground shadow-sm transition-transform hover:scale-105"
-              >
-                Browse Blanks
-              </Link>
             </div>
           ) : (
+            /* Active Bag Items */
             <ul className="divide-y divide-border">
               {lines.map((l) => {
                 const p = activeCatalog.find((x) => x.id === l.id) ?? products.find((x) => x.id === l.id);
@@ -111,7 +114,7 @@ export function CartDrawer() {
                     key={`${l.id}-${l.size}-${colorName}`}
                     className="flex gap-4 py-5"
                   >
-                    {/* Thumbnail: Color Photo or Garment Vector */}
+                    {/* Thumbnail: Real Photo or Garment Vector Fallback */}
                     <Link
                       to="/product/$slug"
                       params={{ slug: p.slug }}
@@ -161,7 +164,7 @@ export function CartDrawer() {
                         </div>
                       </div>
 
-                      {/* Variant Badges: Color + Swatch + Size */}
+                      {/* Variant Badges: Color Swatch + Size */}
                       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium">
                           <span
