@@ -4,7 +4,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "font-display text-[15px] font-extrabold uppercase tracking-[0.22em] text-foreground",
+        "font-display text-[12.5px] font-extrabold uppercase tracking-[0.06em] text-foreground whitespace-nowrap sm:text-[15px] sm:tracking-[0.22em]",
         className,
       )}
     >
@@ -16,4 +16,5 @@ export function Wordmark({ className }: { className?: string }) {
 export function LogoMark({ className }: { className?: string }) {
   return null;
 }
+
 
