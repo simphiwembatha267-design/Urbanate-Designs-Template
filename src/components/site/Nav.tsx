@@ -20,7 +20,7 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
-  const { count, setCartOpen, wishlist, theme, toggleTheme } = useStore();
+  const { count, setCartOpen, wishlist, theme, toggleTheme, catalog } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
@@ -28,8 +28,9 @@ export function Nav() {
     setSearchOpen(false);
   }, [path]);
 
+  const activeCatalog = catalog?.length ? catalog : products;
   const results = q.trim()
-    ? products.filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase())).slice(0, 5)
+    ? activeCatalog.filter((p) => (p.name + p.category).toLowerCase().includes(q.toLowerCase())).slice(0, 5)
     : [];
 
   return (
@@ -61,12 +62,12 @@ export function Nav() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <button
             type="button"
             aria-label="Search products"
             onClick={() => setSearchOpen((v) => !v)}
-            className="grid h-11 w-11 place-items-center transition-transform hover:scale-110"
+            className="grid h-11 w-11 place-items-center transition-transform hover:scale-105"
           >
             <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
@@ -74,7 +75,7 @@ export function Nav() {
             type="button"
             aria-label="Toggle dark mode"
             onClick={toggleTheme}
-            className="hidden h-11 w-11 place-items-center transition-transform hover:scale-110 sm:grid"
+            className="hidden h-11 w-11 place-items-center transition-transform hover:scale-105 sm:grid"
           >
             {theme === "dark" ? (
               <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} />
@@ -85,30 +86,32 @@ export function Nav() {
           <Link
             to="/wishlist"
             aria-label={`Wishlist, ${wishlist.length} items`}
-            className="relative hidden h-11 w-11 place-items-center transition-transform hover:scale-110 sm:grid"
+            className="relative hidden h-11 w-11 place-items-center transition-transform hover:scale-105 sm:grid"
           >
             <Heart className="h-[18px] w-[18px]" strokeWidth={1.5} />
             {wishlist.length > 0 && (
-              <span className="absolute right-1.5 top-2 h-1.5 w-1.5 rounded-full bg-current" />
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-foreground ring-2 ring-background" />
             )}
           </Link>
           <Link
             to="/account"
             aria-label="Account"
-            className="hidden h-11 w-11 place-items-center transition-transform hover:scale-110 sm:grid"
+            className="hidden h-11 w-11 place-items-center transition-transform hover:scale-105 sm:grid"
           >
             <User className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </Link>
+
+          {/* Prominent Cart Button & Badge */}
           <button
             type="button"
             aria-label={`Open cart, ${count} items`}
             onClick={() => setCartOpen(true)}
-            className="relative grid h-11 w-11 place-items-center transition-transform hover:scale-110"
+            className="relative grid h-11 w-11 place-items-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
           >
-            <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
             {count > 0 && (
-              <span className="absolute right-0.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-current px-1 text-[10px] font-bold">
-                <span className="text-background">{count}</span>
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1.5 text-[11px] font-black tracking-tight text-background shadow-md ring-2 ring-background">
+                {count > 99 ? "99+" : count}
               </span>
             )}
           </button>
@@ -118,77 +121,78 @@ export function Nav() {
       {searchOpen && (
         <div className="border-t border-border bg-background text-foreground">
           <div className="mx-auto max-w-[1600px] px-5 py-6 md:px-10">
-            <input
-              autoFocus
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search T-shirts, hoodies, jackets…"
-              aria-label="Search"
-              className="w-full border-b border-border bg-transparent pb-4 font-display text-2xl uppercase tracking-tight outline-none placeholder:text-muted-foreground sm:text-4xl"
-            />
-            <div className="mt-4 grid gap-1">
-              {results.map((p) => (
-                <Link
-                  key={p.id}
-                  to="/product/$slug"
-                  params={{ slug: p.slug }}
-                  className="flex items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-surface"
-                >
-                  <img src={p.images[0]} alt="" className="h-14 w-11 rounded-md object-cover" />
-                  <span className="text-sm">{p.name}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">{p.category}</span>
-                </Link>
-              ))}
-              {q && results.length === 0 && (
-                <p className="px-3 py-4 text-sm text-muted-foreground">No matches yet.</p>
-              )}
+            <div className="relative">
+              <input
+                autoFocus
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search blank garments, categories, weights..."
+                className="h-12 w-full rounded-full border border-border bg-surface px-5 pr-12 text-sm outline-none focus:border-foreground"
+              />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="absolute right-2 top-2 grid h-8 w-8 place-items-center text-muted-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
+            {results.length > 0 && (
+              <div className="mt-4 divide-y divide-border rounded-2xl border border-border bg-surface">
+                {results.map((p) => (
+                  <Link
+                    key={p.id}
+                    to="/product/$slug"
+                    params={{ slug: p.slug }}
+                    onClick={() => setSearchOpen(false)}
+                    className="flex items-center justify-between p-4 transition-colors hover:bg-muted/40"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">{p.category}</p>
+                    </div>
+                    <span className="text-xs font-semibold">R {p.price}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Mobile menu */}
-      <div
-        className={cn(
-          "fixed inset-0 z-50 bg-background text-foreground transition-all duration-500 [transition-timing-function:var(--ease-lux)] lg:hidden",
-          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        )}
-      >
-        <div className="flex h-16 items-center justify-between px-5">
-          <Wordmark />
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={() => setOpen(false)}
-            className="grid h-11 w-11 place-items-center"
-          >
-            <X className="h-5 w-5" strokeWidth={1.5} />
-          </button>
-        </div>
-        <nav className="mt-6 flex flex-col px-5">
-          {links.map((l, i) => (
-            <Link
-              key={l.label}
-              to={l.to}
-              search={l.search as never}
-              className="border-b border-border py-5 font-display text-3xl font-extrabold uppercase tracking-tight"
-              style={{ animation: open ? `reveal-up 600ms var(--ease-lux) ${i * 55}ms both` : undefined }}
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 bg-background lg:hidden">
+          <div className="flex h-16 items-center justify-between px-5">
+            <Wordmark />
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={() => setOpen(false)}
+              className="grid h-11 w-11 place-items-center"
             >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-8 flex gap-6 px-5 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          <Link to="/wishlist">Wishlist</Link>
-          <Link to="/account">Account</Link>
-          <button type="button" onClick={toggleTheme}>
-            {theme === "dark" ? "Light" : "Dark"} mode
-          </button>
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex flex-col gap-6 px-8 py-10">
+            {links.map((l) => (
+              <Link
+                key={l.label}
+                to={l.to}
+                search={l.search as never}
+                onClick={() => setOpen(false)}
+                className="font-display text-2xl font-bold uppercase tracking-wider"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }
+
 
 
 
