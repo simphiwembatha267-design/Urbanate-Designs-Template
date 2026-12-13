@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { WHATSAPP_LINK } from "@/data/products";
+import { Wordmark } from "./Logo";
 
 const groups = [
   {
@@ -36,10 +37,10 @@ export function Footer() {
       <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-10">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div>
-            <p className="font-display text-base font-extrabold uppercase tracking-[0.2em] text-foreground">
-              Urbanate Designs
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">Apparel blanks manufacturer</p>
+            <Link to="/" className="inline-block" aria-label="Urbanate Designs home">
+              <Wordmark className="h-8 sm:h-10" />
+            </Link>
+            <p className="mt-2 text-xs text-muted-foreground">Apparel blanks manufacturer</p>
           </div>
 
           <div className="grid grid-cols-3 gap-5 sm:gap-10">
@@ -68,4 +69,5 @@ export function Footer() {
     </footer>
   );
 }
+
 
