@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site/ProductCard";
-import { categories } from "@/data/products";
+import { categories, getLiveCategories } from "@/data/products";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/")({
@@ -27,12 +27,26 @@ export const Route = createFileRoute("/")({
 });
 
 type CollectionTab = "blanks" | "originals";
-type CategoryFilter = "All" | (typeof categories)[number];
 
 function Home() {
   const { catalog } = useStore();
   const [activeTab, setActiveTab] = useState<CollectionTab>("blanks");
-  const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [allCategories, setAllCategories] = useState<string[]>(() =>
+    typeof window !== "undefined" ? getLiveCategories() : [...categories]
+  );
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setAllCategories(getLiveCategories());
+    };
+    window.addEventListener("urbanate_custom_products_updated", handleUpdate);
+    window.addEventListener("storage", handleUpdate);
+    return () => {
+      window.removeEventListener("urbanate_custom_products_updated", handleUpdate);
+      window.removeEventListener("storage", handleUpdate);
+    };
+  }, []);
 
   // Separate Blanks from Originals
   const collectionProducts = catalog.filter((product) => {
@@ -107,7 +121,7 @@ function Home() {
         >
           All ({collectionProducts.length})
         </Button>
-        {categories.map((category) => {
+        {allCategories.map((category) => {
           const count = collectionProducts.filter((p) => p.category === category).length;
           return (
             <Button
