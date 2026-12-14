@@ -10,7 +10,7 @@ export type Product = {
   slug: string;
   name: string;
   price: number;
-  category: (typeof categories)[number];
+  category: (typeof categories)[number] | string;
   images: string[];
   colorVariants?: ColorVariant[];
   badge?: "New" | "Best Seller" | "Low Stock";
@@ -198,6 +198,53 @@ export function getLiveProducts(): Product[] {
   return products;
 }
 
+export function getLiveCategories(): string[] {
+  const base = [...categories] as string[];
+  if (typeof window === "undefined") return base;
+  try {
+    const raw = window.localStorage.getItem("urbanate_custom_categories");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const c of parsed) {
+          if (typeof c === "string" && c.trim() && !base.includes(c.trim())) {
+            base.push(c.trim());
+          }
+        }
+      }
+    }
+    // Also include any categories present on custom products
+    const liveProducts = getLiveProducts();
+    for (const p of liveProducts) {
+      if (p.category && typeof p.category === "string" && !base.includes(p.category.trim())) {
+        base.push(p.category.trim());
+      }
+    }
+  } catch {
+    // fallback
+  }
+  return base;
+}
+
+export function saveCustomCategory(categoryName: string): string[] {
+  const trimmed = categoryName.trim();
+  if (!trimmed) return getLiveCategories();
+  const current = getLiveCategories();
+  if (!current.includes(trimmed)) {
+    current.push(trimmed);
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const customOnly = current.filter((c) => !(categories as readonly string[]).includes(c));
+      window.localStorage.setItem("urbanate_custom_categories", JSON.stringify(customOnly));
+      window.dispatchEvent(new Event("urbanate_custom_products_updated"));
+    } catch {
+      // ignore
+    }
+  }
+  return current;
+}
+
 export const findProduct = (slug: string) => {
   const live = getLiveProducts();
   return (
@@ -217,6 +264,7 @@ export const BRAND_NAME = "Urbanate Designs";
 export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
 export const WHATSAPP = "+27 72 719 8738";
 export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
 
 
 
