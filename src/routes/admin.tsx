@@ -34,6 +34,8 @@ import {
   products as defaultProducts,
   formatPrice,
   categories,
+  getLiveCategories,
+  saveCustomCategory,
   BRAND_NAME,
   BRAND_ADDRESS,
   WHATSAPP,
@@ -210,6 +212,13 @@ export function AdminDashboard() {
   const [showAddCouponModal, setShowAddCouponModal] = useState(false);
   const [viewingOrder, setViewingOrder] = useState<StoredOrder | null>(null);
 
+  // Dynamic Categories
+  const [liveCategories, setLiveCategories] = useState<string[]>(() =>
+    typeof window !== "undefined" ? getLiveCategories() : [...categories]
+  );
+  const [isAddingCategoryBar, setIsAddingCategoryBar] = useState(false);
+  const [newCategoryBarInput, setNewCategoryBarInput] = useState("");
+
   // Filters & Search
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   const [typeFilter, setTypeFilter] = useState<"all" | "blank" | "original">("all");
@@ -218,13 +227,35 @@ export function AdminDashboard() {
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
 
   // Feedback Toast
-  const [toastMsg, setToastMsg] = useState("");
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
   const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(""), 3000);
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Form State for new Coupon
+  // Listen for category updates
+  useEffect(() => {
+    const handleCategoryUpdate = () => {
+      setLiveCategories(getLiveCategories());
+    };
+    window.addEventListener("urbanate_custom_products_updated", handleCategoryUpdate);
+    window.addEventListener("storage", handleCategoryUpdate);
+    return () => {
+      window.removeEventListener("urbanate_custom_products_updated", handleCategoryUpdate);
+      window.removeEventListener("storage", handleCategoryUpdate);
+    };
+  }, []);
+
+  const handleAddNewCategory = (catName: string) => {
+    const trimmed = catName.trim();
+    if (!trimmed) return;
+    const updated = saveCustomCategory(trimmed);
+    setLiveCategories(updated);
+    showToast(`Category "${trimmed}" added!`);
+  };
+
+  // New Coupon Form State
   const [newCoupon, setNewCoupon] = useState<{
     code: string;
     type: "percent" | "fixed";
@@ -237,70 +268,68 @@ export function AdminDashboard() {
     minOrder: 500,
   });
 
-  // Check Auth on Mount
+  // Check PIN session on load
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      if (sessionStorage.getItem("urbanate_admin_auth") === "true") {
-        setAuthenticated(true);
+    const auth = sessionStorage.getItem("urbanate_admin_auth");
+    if (auth === "true") setAuthenticated(true);
+
+    // Load custom products or seed
+    const storedProducts = localStorage.getItem("urbanate_custom_products");
+    if (storedProducts) {
+      try {
+        setProductList(JSON.parse(storedProducts));
+      } catch {
+        setProductList(defaultProducts as BlankGarment[]);
+      }
+    } else {
+      const seeded: BlankGarment[] = defaultProducts.map((p) => ({
+        ...p,
+        gsm: p.category === "Hoodies" ? "450 GSM" : p.category === "T-Shirts" ? "240 GSM" : "Heavyweight",
+        fabric: "100% Combed Ringspun Cotton",
+        fit: "Boxy / Drop-Shoulder",
+        bulkPrice: Math.round(p.price * 0.82),
+        tearAwayTag: true,
+        printMethods: "Screen Print, DTG, Puff Print, Embroidery",
+        leadTime: "Immediate Stock (1-3 Days Delivery)",
+        productType: p.productType || "blank",
+      }));
+      setProductList(seeded);
+      localStorage.setItem("urbanate_custom_products", JSON.stringify(seeded));
+    }
+
+    // Load orders
+    const storedOrders = localStorage.getItem("urbanate_orders");
+    if (storedOrders) {
+      try {
+        setOrders(JSON.parse(storedOrders));
+      } catch {
+        setOrders([]);
+      }
+    }
+
+    // Load coupons
+    const storedCoupons = localStorage.getItem("urbanate_coupons");
+    if (storedCoupons) {
+      try {
+        setCoupons(JSON.parse(storedCoupons));
+      } catch {
+        setCoupons(DEFAULT_COUPONS);
+      }
+    } else {
+      setCoupons(DEFAULT_COUPONS);
+      localStorage.setItem("urbanate_coupons", JSON.stringify(DEFAULT_COUPONS));
+    }
+
+    // Load flash sale
+    const storedFlashSale = localStorage.getItem("urbanate_flash_sale");
+    if (storedFlashSale) {
+      try {
+        setFlashSale(JSON.parse(storedFlashSale));
+      } catch {
+        setFlashSale(DEFAULT_FLASH_SALE);
       }
     }
   }, []);
-
-  // Hydrate Data on Login
-  useEffect(() => {
-    if (!authenticated || typeof window === "undefined") return;
-
-    // Load Products
-    try {
-      const stored = localStorage.getItem("urbanate_custom_products");
-      if (stored) {
-        setProductList(JSON.parse(stored));
-      } else {
-        const enriched = defaultProducts.map((p) => ({
-          ...p,
-          gsm: "240 GSM Heavyweight",
-          fabric: "100% Combed Cotton",
-          fit: "Boxy / Drop-Shoulder",
-          bulkPrice: Math.round(p.price * 0.82),
-          tearAwayTag: true,
-          printMethods: "Screen Print, DTG, Puff Print, Embroidery",
-          productType: (p.productType || "blank") as "blank" | "original",
-        }));
-        setProductList(enriched);
-        localStorage.setItem("urbanate_custom_products", JSON.stringify(enriched));
-      }
-    } catch {
-      setProductList(defaultProducts as BlankGarment[]);
-    }
-
-    // Load Orders
-    try {
-      const storedOrders = localStorage.getItem("urbanate_orders");
-      if (storedOrders) setOrders(JSON.parse(storedOrders));
-    } catch (e) {
-      console.error(e);
-    }
-
-    // Load Coupons
-    try {
-      const storedCoupons = localStorage.getItem("urbanate_coupons");
-      if (storedCoupons) setCoupons(JSON.parse(storedCoupons));
-      else {
-        setCoupons(DEFAULT_COUPONS);
-        localStorage.setItem("urbanate_coupons", JSON.stringify(DEFAULT_COUPONS));
-      }
-    } catch {
-      setCoupons(DEFAULT_COUPONS);
-    }
-
-    // Load Flash Sale
-    try {
-      const storedSale = localStorage.getItem("urbanate_flash_sale");
-      if (storedSale) setFlashSale(JSON.parse(storedSale));
-    } catch {
-      setFlashSale(DEFAULT_FLASH_SALE);
-    }
-  }, [authenticated]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -310,7 +339,6 @@ export function AdminDashboard() {
       setPinError(false);
     } else {
       setPinError(true);
-      setPin("");
     }
   };
 
@@ -319,150 +347,149 @@ export function AdminDashboard() {
     sessionStorage.removeItem("urbanate_admin_auth");
   };
 
-  // Sync Products & broadcast live event to storefront
+  // Sync products and broadcast
   const persistProducts = (updated: BlankGarment[]) => {
     setProductList(updated);
     try {
       localStorage.setItem("urbanate_custom_products", JSON.stringify(updated));
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("urbanate_custom_products_updated"));
-      }
-    } catch (e) {
-      console.error("Storage error:", e);
-      showToast("Storage full: delete unused items or upload smaller photos.");
+      window.dispatchEvent(new Event("urbanate_custom_products_updated"));
+    } catch {
+      alert("Storage limit reached. Try using slightly smaller images.");
     }
+  };
+
+  const persistOrders = (updated: StoredOrder[]) => {
+    setOrders(updated);
+    localStorage.setItem("urbanate_orders", JSON.stringify(updated));
   };
 
   const persistCoupons = (updated: Coupon[]) => {
     setCoupons(updated);
-    try {
-      localStorage.setItem("urbanate_coupons", JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
+    localStorage.setItem("urbanate_coupons", JSON.stringify(updated));
   };
 
   const persistFlashSale = (updated: FlashSale) => {
     setFlashSale(updated);
-    try {
-      localStorage.setItem("urbanate_flash_sale", JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
+    localStorage.setItem("urbanate_flash_sale", JSON.stringify(updated));
   };
 
+  // Stock update
+  const handleStockChange = (productId: string, delta: number) => {
+    const updated = productList.map((p) => {
+      if (p.id === productId) {
+        const next = Math.max(0, p.stock + delta);
+        return {
+          ...p,
+          stock: next,
+          badge: (next < 10 ? "Low Stock" : undefined) as "Low Stock" | undefined,
+        };
+      }
+      return p;
+    });
+    persistProducts(updated);
+    showToast("Stock updated");
+  };
+
+  // Order status update
+  const handleOrderStatusChange = (orderId: string, status: StoredOrder["status"]) => {
+    const updated = orders.map((o) => (o.id === orderId ? { ...o, status } : o));
+    persistOrders(updated);
+    showToast(`Order updated to ${status}`);
+  };
+
+  const handleCourierUpdate = (orderId: string, courier: string, trackingNumber: string) => {
+    const updated = orders.map((o) => (o.id === orderId ? { ...o, courier, trackingNumber } : o));
+    persistOrders(updated);
+    showToast("Tracking info saved");
+  };
+
+  // Product Save (Create or Update)
   const handleSaveGarment = (garment: BlankGarment) => {
-    let updated: BlankGarment[];
     const exists = productList.some((p) => p.id === garment.id);
+    let updated: BlankGarment[];
     if (exists) {
       updated = productList.map((p) => (p.id === garment.id ? garment : p));
-      showToast(`Updated: ${garment.name}`);
+      showToast(`Updated "${garment.name}"`);
     } else {
       updated = [garment, ...productList];
-      showToast(`Added: ${garment.name}`);
+      showToast(`Published "${garment.name}"`);
     }
     persistProducts(updated);
     setIsModalOpen(false);
     setEditingGarment(null);
   };
 
-  const handleDeleteProduct = (id: string, name: string) => {
-    if (confirm(`Remove "${name}" from store catalog?`)) {
+  // Duplicate Garment
+  const handleDuplicateGarment = (g: BlankGarment) => {
+    const copy: BlankGarment = {
+      ...g,
+      id: "garment-" + Date.now(),
+      slug: g.slug + "-copy-" + Math.floor(Math.random() * 1000),
+      name: `${g.name} (Copy)`,
+      createdAt: Date.now(),
+      sold: 0,
+    };
+    persistProducts([copy, ...productList]);
+    showToast(`Duplicated "${g.name}"`);
+  };
+
+  // Delete Garment
+  const handleDeleteGarment = (id: string, name: string) => {
+    if (confirm(`Are you sure you want to delete "${name}" from your blank catalog?`)) {
       const updated = productList.filter((p) => p.id !== id);
       persistProducts(updated);
-      showToast(`Removed: ${name}`);
+      showToast(`Deleted "${name}"`);
     }
   };
 
-  const handleDuplicateProduct = (item: BlankGarment) => {
-    const dup: BlankGarment = {
-      ...item,
-      id: `urb-${Date.now()}`,
-      slug: `${item.slug}-copy-${Math.floor(100 + Math.random() * 900)}`,
-      name: `${item.name} (Copy)`,
-      createdAt: Date.now(),
-      sold: 0,
-      badge: "New",
-    };
-    persistProducts([dup, ...productList]);
-    showToast(`Duplicated: ${dup.name}`);
-  };
-
-  const handleAdjustStock = (id: string, delta: number) => {
-    const updated = productList.map((p) => {
-      if (p.id === id) {
-        return { ...p, stock: Math.max(0, (p.stock || 0) + delta) };
-      }
-      return p;
-    });
-    persistProducts(updated);
-  };
-
+  // Coupon Handlers
   const handleAddCoupon = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCoupon.code.trim()) return;
-    const item: Coupon = {
-      id: `coup-${Date.now()}`,
+    const c: Coupon = {
+      id: "coup-" + Date.now(),
       code: newCoupon.code.trim().toUpperCase(),
       type: newCoupon.type,
       value: Number(newCoupon.value),
       minOrder: Number(newCoupon.minOrder),
       active: true,
       usageCount: 0,
-      createdAt: new Date().toISOString().split("T")[0] || "",
+      createdAt: new Date().toISOString().split("T")[0]!,
     };
-    persistCoupons([item, ...coupons]);
+    persistCoupons([c, ...coupons]);
     setShowAddCouponModal(false);
     setNewCoupon({ code: "", type: "percent", value: 10, minOrder: 500 });
-    showToast(`Created coupon: ${item.code}`);
+    showToast(`Coupon "${c.code}" created`);
   };
 
-  const handleDeleteCoupon = (id: string) => {
-    persistCoupons(coupons.filter((c) => c.id !== id));
+  const toggleCouponStatus = (id: string) => {
+    const updated = coupons.map((c) => (c.id === id ? { ...c, active: !c.active } : c));
+    persistCoupons(updated);
+    showToast("Coupon status updated");
   };
 
-  const handleToggleCoupon = (id: string) => {
-    persistCoupons(coupons.map((c) => (c.id === id ? { ...c, active: !c.active } : c)));
+  const deleteCoupon = (id: string) => {
+    const updated = coupons.filter((c) => c.id !== id);
+    persistCoupons(updated);
+    showToast("Coupon deleted");
   };
 
-  const handleUpdateOrderStatus = (orderId: string, status: StoredOrder["status"]) => {
-    const updated = orders.map((o) => (o.id === orderId ? { ...o, status } : o));
-    setOrders(updated);
-    try {
-      localStorage.setItem("urbanate_orders", JSON.stringify(updated));
-      showToast(`Order status updated to: ${status}`);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleSendWhatsApp = (order: StoredOrder) => {
-    const text = encodeURIComponent(
-      `Hi ${order.customer}, this is Urbanate Designs regarding your Order #${order.id}. ` +
-        `Status: ${order.status}. Total: ${formatPrice(order.total)}. ` +
-        `Thank you for supporting our apparel workshop!`
-    );
-    window.open(`https://wa.me/${order.phone.replace(/[^0-9]/g, "")}?text=${text}`, "_blank");
-  };
-
-  // Metrics
-  const totalSales = useMemo(() => orders.reduce((acc, o) => acc + o.total, 0), [orders]);
-  const inProductionCount = useMemo(
-    () => orders.filter((o) => o.status === "In Production" || o.status === "Pending").length,
-    [orders]
-  );
-  const lowStockCount = useMemo(() => productList.filter((p) => (p.stock || 0) <= 15).length, [productList]);
+  // KPI Calculations
+  const totalRevenue = useMemo(() => orders.reduce((sum, o) => sum + o.total, 0), [orders]);
+  const totalUnitsInStock = useMemo(() => productList.reduce((sum, p) => sum + p.stock, 0), [productList]);
+  const lowStockCount = useMemo(() => productList.filter((p) => p.stock < 15).length, [productList]);
 
   // Filtered Products
-  const visibleProducts = useMemo(() => {
+  const filteredProducts = useMemo(() => {
     return productList.filter((p) => {
       const matchCat = categoryFilter === "All" || p.category === categoryFilter;
       const matchType =
-        typeFilter === "all" ||
-        (typeFilter === "blank" && p.productType !== "original") ||
-        (typeFilter === "original" && p.productType === "original");
+        typeFilter === "all"
+          ? true
+          : typeFilter === "original"
+          ? p.productType === "original"
+          : p.productType !== "original";
       const matchSearch =
-        searchQuery === "" ||
         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.category.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCat && matchType && matchSearch;
@@ -472,100 +499,139 @@ export function AdminDashboard() {
   // Filtered Orders
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
-      const matchesStatus = orderStatusFilter === "all" || o.status.toLowerCase() === orderStatusFilter.toLowerCase();
-      const matchesSearch =
-        orderSearch === "" ||
+      const matchStatus = orderStatusFilter === "all" || o.status.toLowerCase() === orderStatusFilter.toLowerCase();
+      const matchSearch =
         o.id.toLowerCase().includes(orderSearch.toLowerCase()) ||
         o.customer.toLowerCase().includes(orderSearch.toLowerCase()) ||
-        o.phone.includes(orderSearch);
-      return matchesStatus && matchesSearch;
+        o.phone.toLowerCase().includes(orderSearch.toLowerCase());
+      return matchStatus && matchSearch;
     });
   }, [orders, orderStatusFilter, orderSearch]);
 
+  // Export Orders CSV
+  const handleExportCSV = () => {
+    const headers = "Order ID,Date,Customer,Phone,Address,Items,Total (ZAR),Status,Courier,Tracking\n";
+    const rows = orders
+      .map(
+        (o) =>
+          `"${o.id}","${o.createdAt}","${o.customer}","${o.phone}","${o.address.replace(/"/g, '""')}","${o.items
+            .map((i) => `${i.name} (${i.size}) x${i.qty}`)
+            .join("; ")}",${o.total},"${o.status}","${o.courier || ""}","${o.trackingNumber || ""}"`
+      )
+      .join("\n");
+    const blob = new Blob([headers + rows], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `urbanate_orders_${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    showToast("Orders exported as CSV");
+  };
+
+  // WhatsApp Alert Link
+  const getWhatsAppAlertLink = (order: StoredOrder) => {
+    const text = encodeURIComponent(
+      `Hello ${order.customer}! Urbanate Designs here regarding your Order #${order.id}.\nStatus: ${order.status}${
+        order.trackingNumber ? `\nCourier: ${order.courier || "Courier Guy"} (Waybill: ${order.trackingNumber})` : ""
+      }\nThank you for choosing Urbanate Designs Durban!`
+    );
+    const cleanPhone = order.phone.replace(/[^0-9]/g, "");
+    return `https://wa.me/${cleanPhone.startsWith("0") ? "27" + cleanPhone.slice(1) : cleanPhone}?text=${text}`;
+  };
+
+  // ================================================================
   // PIN LOCK SCREEN
+  // ================================================================
   if (!authenticated) {
     return (
-      <div className="flex min-h-[85vh] items-center justify-center px-4 pt-20">
-        <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-8 shadow-2xl backdrop-blur">
-          <div className="text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-foreground text-background shadow-lg">
+      <div className="flex min-h-[85vh] items-center justify-center px-4 pt-24 sm:pt-28">
+        <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-8 shadow-2xl">
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-foreground text-background">
               <Lock className="h-6 w-6" />
             </div>
-            <h1 className="font-display mt-5 text-xl font-black uppercase tracking-tight text-foreground">
-              Urbanate Admin
+            <h1 className="font-display text-xl font-bold uppercase tracking-wider text-foreground">
+              Factory Admin
             </h1>
-            <p className="mt-1.5 text-xs font-medium text-muted-foreground">
-              Apparel Stock & Management Portal
+            <p className="mt-1 text-xs text-muted-foreground">
+              Enter your Durban Factory PIN to manage garments, inventory & orders.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="mt-8 space-y-4">
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Enter 4-Digit Security PIN
-              </label>
               <input
                 type="password"
                 maxLength={8}
-                autoFocus
-                placeholder="• • • •"
                 value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                className="mt-1.5 w-full rounded-2xl border border-border bg-background py-3.5 text-center font-mono text-2xl font-black tracking-widest text-foreground outline-none transition-all focus:border-foreground focus:ring-1 focus:ring-foreground"
+                onChange={(e) => {
+                  setPin(e.target.value);
+                  setPinError(false);
+                }}
+                placeholder="Enter 4-Digit PIN (Default: 1234)"
+                className="w-full rounded-2xl border border-border bg-background px-4 py-3.5 text-center font-mono text-lg font-bold tracking-[0.3em] outline-none transition focus:border-foreground"
+                autoFocus
               />
               {pinError && (
-                <p className="mt-2 text-center text-xs font-semibold text-red-500">
-                  Incorrect PIN. Please try again.
+                <p className="mt-2 text-center text-xs font-semibold text-destructive">
+                  Incorrect factory PIN. Try again.
                 </p>
               )}
             </div>
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-foreground py-3.5 text-xs font-bold uppercase tracking-widest text-background shadow-md transition-all hover:opacity-90 active:scale-[0.99]"
+              className="w-full rounded-2xl bg-foreground py-3.5 text-xs font-bold uppercase tracking-wider text-background shadow transition hover:opacity-90"
             >
               Sign In
             </button>
-
-            <p className="text-center text-[10px] text-muted-foreground">Default PIN: 1234</p>
           </form>
+
+          <div className="mt-6 text-center">
+            <Link to="/" className="text-xs text-muted-foreground hover:text-foreground">
+              ← Return to Storefront
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  // MAIN AUTHENTICATED DASHBOARD
+  // ================================================================
+  // MAIN ADMIN DASHBOARD INTERFACE
+  // ================================================================
   return (
-    <div className="min-h-screen px-4 pb-28 pt-24 sm:px-6 sm:pt-28 md:px-10">
-      {/* Toast Alert */}
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-foreground px-5 py-3 text-xs font-bold uppercase tracking-wider text-background shadow-2xl animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle className="h-4 w-4 text-green-400" />
-          <span>{toastMsg}</span>
+    <div className="mx-auto max-w-[1600px] px-5 pb-28 pt-24 sm:pt-28 md:px-10">
+      {/* Toast Feedback */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-foreground px-5 py-3 text-xs font-bold text-background shadow-2xl transition-all">
+          <CheckCircle className="h-4 w-4 text-emerald-400" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header */}
-      <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
+      {/* Top Header */}
+      <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="flex h-2 w-2 rounded-full bg-green-500 ring-4 ring-green-500/20 animate-pulse" />
+            <span className="inline-flex h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
             <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-              Management Portal
+              Factory Dashboard & Wholesale Portal
             </p>
           </div>
-          <h1 className="font-display mt-1 text-2xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
-            {BRAND_NAME}
+          <h1 className="display-sm mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {BRAND_NAME} Management
           </h1>
+          <p className="text-xs text-muted-foreground">Durban Central Workshop & Blank Garment Dispatch</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             onClick={() => {
               setEditingGarment(null);
               setIsModalOpen(true);
             }}
-            className="flex items-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-md hover:opacity-90"
+            className="flex items-center gap-2 rounded-2xl bg-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow transition hover:opacity-90"
           >
             <Plus className="h-4 w-4" /> Add Item
           </button>
@@ -573,123 +639,234 @@ export function AdminDashboard() {
           <Link
             to="/"
             target="_blank"
-            className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted"
+            className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-muted"
           >
-            <Eye className="h-3.5 w-3.5" /> View Store
+            <Eye className="h-4 w-4 text-muted-foreground" /> View Store
           </Link>
 
           <button
             onClick={handleLogout}
-            className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            title="Lock Portal"
+            className="flex items-center gap-1.5 rounded-2xl border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
           >
-            Lock
+            <Lock className="h-4 w-4" /> Lock
           </button>
         </div>
-      </header>
+      </div>
 
       {/* KPI Cards */}
-      <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="rounded-3xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between text-muted-foreground">
-            <p className="text-[10px] font-bold uppercase tracking-wider">Total Sales</p>
-            <DollarSign className="h-4 w-4" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total Sales</span>
+            <DollarSign className="h-4 w-4 text-foreground" />
           </div>
-          <p className="font-mono mt-2 text-xl font-bold sm:text-2xl">{formatPrice(totalSales)}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">{orders.length} orders tracked</p>
+          <p className="mt-2 font-mono text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            {formatPrice(totalRevenue)}
+          </p>
+          <span className="mt-1 block text-[10px] text-muted-foreground">{orders.length} orders recorded</span>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+        <div className="rounded-3xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between text-muted-foreground">
-            <p className="text-[10px] font-bold uppercase tracking-wider">Awaiting Production</p>
-            <Clock className="h-4 w-4" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Blank Inventory</span>
+            <Package className="h-4 w-4 text-foreground" />
           </div>
-          <p className="font-mono mt-2 text-xl font-bold sm:text-2xl">{inProductionCount}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Pending fulfillment</p>
+          <p className="mt-2 font-mono text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            {totalUnitsInStock} <span className="text-xs font-normal text-muted-foreground">units</span>
+          </p>
+          <span className="mt-1 block text-[10px] text-muted-foreground">{productList.length} styles active</span>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+        <div className="rounded-3xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between text-muted-foreground">
-            <p className="text-[10px] font-bold uppercase tracking-wider">Active Styles</p>
-            <Layers className="h-4 w-4" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Low Stock Alert</span>
+            <AlertTriangle className={cn("h-4 w-4", lowStockCount > 0 ? "text-amber-500" : "text-muted-foreground")} />
           </div>
-          <p className="font-mono mt-2 text-xl font-bold sm:text-2xl">{productList.length}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">In live catalog</p>
+          <p className="mt-2 font-mono text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            {lowStockCount} <span className="text-xs font-normal text-muted-foreground">under 15</span>
+          </p>
+          <span className="mt-1 block text-[10px] text-muted-foreground">Requires factory replenishment</span>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+        <div className="rounded-3xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between text-muted-foreground">
-            <p className="text-[10px] font-bold uppercase tracking-wider">Low Stock Warning</p>
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Active Promo</span>
+            <Flame className={cn("h-4 w-4", flashSale.enabled ? "text-red-500" : "text-muted-foreground")} />
           </div>
-          <p className="font-mono mt-2 text-xl font-bold text-amber-500 sm:text-2xl">{lowStockCount}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Under 15 units left</p>
+          <p className="mt-2 text-sm font-bold uppercase tracking-tight text-foreground sm:text-base">
+            {flashSale.enabled ? flashSale.title : "No Sale Active"}
+          </p>
+          <span className="mt-1 block text-[10px] text-muted-foreground">
+            {flashSale.enabled ? `${flashSale.discountPercent}% Off Storewide` : `${coupons.filter((c) => c.active).length} active coupons`}
+          </span>
         </div>
-      </section>
+      </div>
 
       {/* Navigation Tabs */}
-      <nav className="mt-8 flex gap-2 overflow-x-auto border-b border-border pb-3 text-xs font-bold uppercase tracking-wider">
+      <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border pb-px text-xs font-semibold">
         <button
           onClick={() => setActiveTab("products")}
           className={cn(
-            "rounded-xl px-4 py-2 transition-colors",
-            activeTab === "products" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+            "flex items-center gap-2 border-b-2 px-4 py-3 uppercase tracking-wider transition-colors",
+            activeTab === "products"
+              ? "border-foreground font-bold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Catalog & Photos
+          <ImageIcon className="h-4 w-4" /> Catalog & Photos
         </button>
+
         <button
           onClick={() => setActiveTab("inventory")}
           className={cn(
-            "rounded-xl px-4 py-2 transition-colors",
-            activeTab === "inventory" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+            "flex items-center gap-2 border-b-2 px-4 py-3 uppercase tracking-wider transition-colors",
+            activeTab === "inventory"
+              ? "border-foreground font-bold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Stock Matrix
+          <Layers className="h-4 w-4" /> Stock Matrix
         </button>
+
         <button
           onClick={() => setActiveTab("discounts")}
           className={cn(
-            "rounded-xl px-4 py-2 transition-colors",
-            activeTab === "discounts" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+            "flex items-center gap-2 border-b-2 px-4 py-3 uppercase tracking-wider transition-colors",
+            activeTab === "discounts"
+              ? "border-foreground font-bold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Discounts & Sales
+          <Percent className="h-4 w-4" /> Discounts & Sales
         </button>
+
         <button
           onClick={() => setActiveTab("orders")}
           className={cn(
-            "rounded-xl px-4 py-2 transition-colors",
-            activeTab === "orders" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+            "flex items-center gap-2 border-b-2 px-4 py-3 uppercase tracking-wider transition-colors",
+            activeTab === "orders"
+              ? "border-foreground font-bold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Orders ({orders.length})
+          <ShoppingCart className="h-4 w-4" /> Orders ({orders.length})
         </button>
+
         <button
           onClick={() => setActiveTab("wholesale")}
           className={cn(
-            "rounded-xl px-4 py-2 transition-colors",
-            activeTab === "wholesale" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+            "flex items-center gap-2 border-b-2 px-4 py-3 uppercase tracking-wider transition-colors",
+            activeTab === "wholesale"
+              ? "border-foreground font-bold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Volume Tiers
+          <TrendingUp className="h-4 w-4" /> Volume Tiers
         </button>
+
         <button
           onClick={() => setActiveTab("settings")}
           className={cn(
-            "rounded-xl px-4 py-2 transition-colors",
-            activeTab === "settings" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+            "flex items-center gap-2 border-b-2 px-4 py-3 uppercase tracking-wider transition-colors",
+            activeTab === "settings"
+              ? "border-foreground font-bold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Workshop Info
+          <Settings className="h-4 w-4" /> Workshop Info
         </button>
-      </nav>
+      </div>
 
-      {/* TAB 1: CATALOG & PHOTOS */}
+      {/* ============================================================ */}
+      {/* TAB 1: GARMENTS & PHOTO MANAGER                              */}
+      {/* ============================================================ */}
       {activeTab === "products" && (
         <div className="mt-6 space-y-4">
+          {/* Categories Quick Manager Bar */}
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface p-3.5">
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Categories:
+            </span>
+            {liveCategories.map((c) => {
+              const count = productList.filter((p) => p.category === c).length;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategoryFilter(categoryFilter === c ? "All" : c)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors",
+                    categoryFilter === c
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-foreground hover:border-foreground/40"
+                  )}
+                >
+                  {c}
+                  <span className="text-[10px] opacity-60">({count})</span>
+                </button>
+              );
+            })}
+
+            {isAddingCategoryBar ? (
+              <div className="inline-flex items-center gap-1.5 sm:ml-auto">
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="New category..."
+                  value={newCategoryBarInput}
+                  onChange={(e) => setNewCategoryBarInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (newCategoryBarInput.trim()) {
+                        handleAddNewCategory(newCategoryBarInput.trim());
+                        setNewCategoryBarInput("");
+                        setIsAddingCategoryBar(false);
+                      }
+                    }
+                  }}
+                  className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs font-medium outline-none focus:border-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newCategoryBarInput.trim()) {
+                      handleAddNewCategory(newCategoryBarInput.trim());
+                      setNewCategoryBarInput("");
+                      setIsAddingCategoryBar(false);
+                    }
+                  }}
+                  className="h-8 rounded-lg bg-foreground px-3 text-[11px] font-bold uppercase tracking-wider text-background"
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingCategoryBar(false);
+                    setNewCategoryBarInput("");
+                  }}
+                  className="h-8 rounded-lg border border-border px-2 text-muted-foreground hover:bg-muted"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsAddingCategoryBar(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary transition-colors hover:border-primary hover:bg-primary/5 sm:ml-auto"
+              >
+                <Plus className="h-3 w-3" /> Add Category
+              </button>
+            )}
+          </div>
+
+          {/* Search & Filters */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {/* Search */}
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative max-w-sm flex-1">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
@@ -729,7 +906,7 @@ export function AdminDashboard() {
                 className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium outline-none"
               >
                 <option value="All">All Categories</option>
-                {categories.map((c) => (
+                {liveCategories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -748,76 +925,125 @@ export function AdminDashboard() {
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Sample Price</th>
                   <th className="px-4 py-3">Bulk Price</th>
-                  <th className="px-4 py-3">Stock Units</th>
+                  <th className="px-4 py-3">Factory Stock</th>
+                  <th className="px-4 py-3">Colorways</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {visibleProducts.map((p) => {
-                  const coverPhoto = p.colorVariants?.find((c) => c.image)?.image || p.images[0];
+                {filteredProducts.map((p) => {
+                  const hasImage = p.images && p.images.length > 0;
                   return (
-                    <tr key={p.id} className="hover:bg-muted/20 transition-colors">
+                    <tr key={p.id} className="hover:bg-muted/20">
+                      {/* Photo + Title */}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-border bg-background grid place-items-center">
-                            {coverPhoto ? (
-                              <img src={coverPhoto} alt={p.name} className="h-full w-full object-cover" />
+                          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+                            {hasImage ? (
+                              <img
+                                src={p.images[0]}
+                                alt={p.name}
+                                className="h-full w-full object-cover"
+                              />
                             ) : (
-                              <ImageIcon className="h-5 w-5 text-muted-foreground/40" />
+                              <Package className="h-5 w-5 text-muted-foreground/40" />
                             )}
                           </div>
                           <div>
                             <p className="font-bold text-foreground">{p.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{p.colorVariants?.length || 0} colorways</p>
+                            <p className="font-mono text-[10px] text-muted-foreground">
+                              {p.gsm || "Custom Blank"} · {p.sizes.join(", ")}
+                            </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                            p.productType === "original"
-                              ? "bg-primary/20 text-primary border border-primary/30"
-                              : "bg-muted text-muted-foreground"
-                          )}
-                        >
-                          {p.productType === "original" ? "Original" : "Blank"}
-                        </span>
+
+                      {/* Collection Type Badge */}
+                      <td className="px-4 py-3 font-medium">
+                        {p.productType === "original" ? (
+                          <span className="rounded-md border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-[10px] font-bold text-neutral-100">
+                            Original
+                          </span>
+                        ) : (
+                          <span className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                            Blank
+                          </span>
+                        )}
                       </td>
+
+                      {/* Category */}
                       <td className="px-4 py-3 font-medium text-muted-foreground">{p.category}</td>
-                      <td className="px-4 py-3 font-mono font-bold text-foreground">{formatPrice(p.price)}</td>
+
+                      {/* Sample Price */}
+                      <td className="px-4 py-3 font-mono font-bold text-foreground">
+                        {p.onSale && p.salePrice ? (
+                          <div>
+                            <span className="text-red-500">{formatPrice(p.salePrice)}</span>
+                            <span className="ml-1 text-[10px] line-through text-muted-foreground">
+                              {formatPrice(p.price)}
+                            </span>
+                          </div>
+                        ) : (
+                          formatPrice(p.price)
+                        )}
+                      </td>
+
+                      {/* Bulk Price */}
                       <td className="px-4 py-3 font-mono text-muted-foreground">
                         {p.bulkPrice ? formatPrice(p.bulkPrice) : "—"}
                       </td>
+
+                      {/* Stock Adjust */}
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
-                            onClick={() => handleAdjustStock(p.id, -5)}
-                            className="h-6 w-6 rounded-md border border-border bg-background font-mono text-xs hover:bg-muted"
+                            onClick={() => handleStockChange(p.id, -5)}
+                            className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-background font-mono text-xs hover:bg-muted"
                           >
                             -
                           </button>
                           <span
                             className={cn(
-                              "font-mono font-bold",
-                              (p.stock || 0) <= 15 ? "text-amber-500" : "text-foreground"
+                              "min-w-8 text-center font-mono font-bold",
+                              p.stock < 15 ? "text-amber-500" : "text-foreground"
                             )}
                           >
                             {p.stock}
                           </span>
                           <button
-                            onClick={() => handleAdjustStock(p.id, +5)}
-                            className="h-6 w-6 rounded-md border border-border bg-background font-mono text-xs hover:bg-muted"
+                            onClick={() => handleStockChange(p.id, 5)}
+                            className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-background font-mono text-xs hover:bg-muted"
                           >
                             +
                           </button>
                         </div>
                       </td>
+
+                      {/* Colorways */}
+                      <td className="px-4 py-3">
+                        <div className="flex -space-x-1">
+                          {(p.colorVariants || DEFAULT_BLANK_COLORS).slice(0, 5).map((c, i) => (
+                            <span
+                              key={i}
+                              title={c.name}
+                              className="h-4 w-4 rounded-full border border-border shadow-xs"
+                              style={{ backgroundColor: c.hex }}
+                            />
+                          ))}
+                          {(p.colorVariants || []).length > 5 && (
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[8px] font-bold">
+                              +{(p.colorVariants || []).length - 5}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Actions */}
                       <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1">
                           <button
-                            onClick={() => handleDuplicateProduct(p)}
-                            title="Duplicate"
+                            onClick={() => handleDuplicateGarment(p)}
+                            title="Duplicate Garment"
                             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                           >
                             <Copy className="h-4 w-4" />
@@ -833,9 +1059,9 @@ export function AdminDashboard() {
                             <Edit2 className="h-4 w-4" />
                           </button>
                           <button
-                            onClick={() => handleDeleteProduct(p.id, p.name)}
-                            title="Delete"
-                            className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10"
+                            onClick={() => handleDeleteGarment(p.id, p.name)}
+                            title="Delete Garment"
+                            className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -850,51 +1076,57 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* TAB 2: INVENTORY MATRIX */}
+      {/* ============================================================ */}
+      {/* TAB 2: INVENTORY & VARIANT MATRIX                            */}
+      {/* ============================================================ */}
       {activeTab === "inventory" && (
         <div className="mt-6 space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {productList.map((p) => (
-              <div key={p.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-                <div className="flex items-start justify-between">
+              <div key={p.id} className="rounded-3xl border border-border bg-surface p-5">
+                <div className="flex items-center justify-between border-b border-border pb-3">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      {p.category}
-                    </span>
                     <h3 className="font-bold text-foreground">{p.name}</h3>
+                    <p className="text-[11px] text-muted-foreground">
+                      {p.category} · {p.productType === "original" ? "Original" : "Blank"}
+                    </p>
                   </div>
                   <span
                     className={cn(
                       "rounded-lg px-2.5 py-1 font-mono text-xs font-bold",
-                      (p.stock || 0) <= 15 ? "bg-amber-500/20 text-amber-500" : "bg-muted text-foreground"
+                      p.stock < 15 ? "bg-amber-500/10 text-amber-500" : "bg-muted text-foreground"
                     )}
                   >
-                    {p.stock} in stock
+                    {p.stock} Units
                   </span>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
-                  <span className="text-[11px] text-muted-foreground">Quick restock:</span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleAdjustStock(p.id, -10)}
-                      className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-mono font-bold hover:bg-muted"
-                    >
-                      -10
-                    </button>
-                    <button
-                      onClick={() => handleAdjustStock(p.id, +10)}
-                      className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-mono font-bold hover:bg-muted"
-                    >
-                      +10
-                    </button>
-                    <button
-                      onClick={() => handleAdjustStock(p.id, +50)}
-                      className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-mono font-bold hover:bg-muted"
-                    >
-                      +50
-                    </button>
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">Sizes Available:</span>
+                    <span className="font-mono font-semibold">{p.sizes.join(", ")}</span>
                   </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">Sample / Wholesale:</span>
+                    <span className="font-mono font-semibold">
+                      {formatPrice(p.price)} / {p.bulkPrice ? formatPrice(p.bulkPrice) : "—"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex gap-2">
+                  <button
+                    onClick={() => handleStockChange(p.id, -10)}
+                    className="flex-1 rounded-xl border border-border py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
+                  >
+                    -10 Stock
+                  </button>
+                  <button
+                    onClick={() => handleStockChange(p.id, 25)}
+                    className="flex-1 rounded-xl bg-foreground py-2 text-xs font-bold text-background hover:opacity-90"
+                  >
+                    +25 Restock
+                  </button>
                 </div>
               </div>
             ))}
@@ -902,218 +1134,317 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* TAB 3: DISCOUNTS & PROMOTIONS */}
+      {/* ============================================================ */}
+      {/* TAB 3: DISCOUNTS & SALES                                     */}
+      {/* ============================================================ */}
       {activeTab === "discounts" && (
-        <div className="mt-6 space-y-6 max-w-3xl">
-          {/* Flash Sale Banner */}
-          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Flame className="h-5 w-5 text-red-500" />
-                <div>
-                  <h3 className="font-bold text-foreground">Storewide Promotion Banner</h3>
-                  <p className="text-xs text-muted-foreground">Show a discount badge across the storefront</p>
+        <div className="mt-6 space-y-6">
+          {/* Flash Sale Banner Setting */}
+          <div className="rounded-3xl border border-border bg-surface p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Flame className="h-5 w-5 text-red-500" />
+                  <h3 className="font-display text-base font-bold uppercase tracking-wider text-foreground">
+                    Storewide Flash Sale Banner
+                  </h3>
                 </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Displays an active discount announcement on the homepage and products.
+                </p>
               </div>
-              <label className="relative inline-flex cursor-pointer items-center">
-                <input
-                  type="checkbox"
-                  checked={flashSale.enabled}
-                  onChange={(e) => persistFlashSale({ ...flashSale, enabled: e.target.checked })}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-muted peer-checked:bg-foreground transition-colors after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-background after:transition-all peer-checked:after:translate-x-full" />
-              </label>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = { ...flashSale, enabled: !flashSale.enabled };
+                    persistFlashSale(next);
+                    showToast(next.enabled ? "Flash Sale Activated!" : "Flash Sale Disabled");
+                  }}
+                  className={cn(
+                    "rounded-xl px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition",
+                    flashSale.enabled
+                      ? "bg-red-500 text-white shadow-md shadow-red-500/20"
+                      : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {flashSale.enabled ? "Flash Sale Active" : "Enable Flash Sale"}
+                </button>
+              </div>
             </div>
 
             {flashSale.enabled && (
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 pt-3 border-t border-border">
+              <div className="mt-5 grid grid-cols-1 gap-4 border-t border-border pt-5 sm:grid-cols-3">
                 <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Banner Title
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Sale Title
                   </label>
                   <input
                     type="text"
                     value={flashSale.title}
                     onChange={(e) => persistFlashSale({ ...flashSale, title: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-xs outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 text-xs font-bold outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Discount Percentage (%)
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Discount (%)
                   </label>
                   <input
                     type="number"
                     value={flashSale.discountPercent}
                     onChange={(e) => persistFlashSale({ ...flashSale, discountPercent: Number(e.target.value) })}
-                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-xs outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 font-mono text-xs font-bold outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Badge Text
+                  </label>
+                  <input
+                    type="text"
+                    value={flashSale.badgeText}
+                    onChange={(e) => persistFlashSale({ ...flashSale, badgeText: e.target.value })}
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 text-xs font-bold outline-none"
                   />
                 </div>
               </div>
             )}
           </div>
 
-          {/* Coupon Codes */}
-          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+          {/* Coupon Codes Manager */}
+          <div className="rounded-3xl border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <h3 className="font-bold text-foreground">Discount Coupons</h3>
-                <p className="text-xs text-muted-foreground">Codes applied at checkout</p>
+                <h3 className="font-display text-base font-bold uppercase tracking-wider text-foreground">
+                  Coupon & Promo Codes
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Codes entered by brand clients at checkout.
+                </p>
               </div>
               <button
                 onClick={() => setShowAddCouponModal(true)}
-                className="flex items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-background"
+                className="flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-bold uppercase tracking-wider text-background"
               >
-                <Plus className="h-3.5 w-3.5" /> Create Coupon
+                <Plus className="h-4 w-4" /> Add Coupon
               </button>
             </div>
 
-            <div className="mt-4 space-y-2">
-              {coupons.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between rounded-xl border border-border bg-background p-3 text-xs"
-                >
-                  <div>
-                    <p className="font-mono font-bold tracking-wider text-foreground">{c.code}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {c.type === "percent" ? `${c.value}% off` : `R${c.value} off`} • Min order {formatPrice(c.minOrder)}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => handleToggleCoupon(c.id)}
-                      className={cn(
-                        "rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider",
-                        c.active ? "bg-green-500/20 text-green-500" : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {c.active ? "Active" : "Paused"}
-                    </button>
-                    <button
-                      onClick={() => handleDeleteCoupon(c.id)}
-                      className="text-muted-foreground hover:text-red-500"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="py-2.5">Code</th>
+                    <th className="py-2.5">Discount</th>
+                    <th className="py-2.5">Min Order</th>
+                    <th className="py-2.5">Uses</th>
+                    <th className="py-2.5">Status</th>
+                    <th className="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {coupons.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-3 font-mono font-bold text-foreground">{c.code}</td>
+                      <td className="py-3 font-mono font-semibold">
+                        {c.type === "percent" ? `${c.value}% OFF` : `R${c.value} OFF`}
+                      </td>
+                      <td className="py-3 font-mono text-muted-foreground">{formatPrice(c.minOrder)}</td>
+                      <td className="py-3 font-mono">{c.usageCount}</td>
+                      <td className="py-3">
+                        <button
+                          onClick={() => toggleCouponStatus(c.id)}
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                            c.active ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {c.active ? "Active" : "Disabled"}
+                        </button>
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          onClick={() => deleteCoupon(c.id)}
+                          className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 4: ORDERS & FULFILLMENT */}
+      {/* ============================================================ */}
+      {/* TAB 4: ORDERS & DISPATCH TRACKER                             */}
+      {/* ============================================================ */}
       {activeTab === "orders" && (
         <div className="mt-6 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative max-w-sm flex-1">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Search by Order ID or Customer..."
+                placeholder="Search by customer, phone, order ID..."
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-4 text-xs outline-none"
+                className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-4 text-xs font-medium outline-none"
               />
             </div>
 
-            <select
-              value={orderStatusFilter}
-              onChange={(e) => setOrderStatusFilter(e.target.value)}
-              className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-medium outline-none"
-            >
-              <option value="all">All Statuses</option>
-              <option value="Paid">Paid</option>
-              <option value="In Production">In Production</option>
-              <option value="Dispatched">Dispatched</option>
-              <option value="Delivered">Delivered</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <select
+                value={orderStatusFilter}
+                onChange={(e) => setOrderStatusFilter(e.target.value)}
+                className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="paid">Paid</option>
+                <option value="in production">In Production</option>
+                <option value="dispatched">Dispatched</option>
+                <option value="delivered">Delivered</option>
+              </select>
+
+              <button
+                onClick={handleExportCSV}
+                className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                <Download className="h-4 w-4" /> Export CSV
+              </button>
+            </div>
           </div>
 
-          {filteredOrders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground text-xs">
-              No orders matching this filter.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredOrders.map((o) => (
-                <div key={o.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm text-xs">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-3">
-                    <div>
-                      <span className="font-mono font-bold text-foreground">Order #{o.id}</span>
-                      <span className="ml-2 text-muted-foreground">({o.createdAt})</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={o.status}
-                        onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value as StoredOrder["status"])}
-                        className="rounded-lg border border-border bg-background px-2.5 py-1 font-bold text-[11px] outline-none"
-                      >
-                        <option value="Paid">Paid</option>
-                        <option value="In Production">In Production</option>
-                        <option value="Dispatched">Dispatched</option>
-                        <option value="Delivered">Delivered</option>
-                      </select>
-                      <button
-                        onClick={() => handleSendWhatsApp(o)}
-                        className="flex items-center gap-1 rounded-lg bg-green-500/20 px-2.5 py-1 text-[11px] font-bold text-green-500"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-muted-foreground">
-                    <div>
-                      <p className="font-bold text-foreground">{o.customer}</p>
-                      <p>{o.phone} • {o.email}</p>
-                      <p>{o.address}</p>
-                    </div>
-                    <div className="sm:text-right">
-                      <p className="text-muted-foreground">{o.items.length} garments ordered</p>
-                      <p className="font-mono text-base font-bold text-foreground">{formatPrice(o.total)}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border bg-muted/40 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Order ID</th>
+                  <th className="px-4 py-3">Customer</th>
+                  <th className="px-4 py-3">Garments Ordered</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Dispatch & Alert</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                      No orders matching criteria.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOrders.map((o) => (
+                    <tr key={o.id} className="hover:bg-muted/20">
+                      <td className="px-4 py-3 font-mono font-bold text-foreground">{o.id}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-foreground">{o.customer}</p>
+                        <p className="text-[10px] text-muted-foreground">{o.phone}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-foreground">
+                          {o.items.map((i) => `${i.name} (${i.size}) x${i.qty}`).join(", ")}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 font-mono font-bold text-foreground">{formatPrice(o.total)}</td>
+                      <td className="px-4 py-3">
+                        <select
+                          value={o.status}
+                          onChange={(e) => handleOrderStatusChange(o.id, e.target.value as StoredOrder["status"])}
+                          className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-bold outline-none"
+                        >
+                          <option value="Paid">Paid</option>
+                          <option value="In Production">In Production</option>
+                          <option value="Dispatched">Dispatched</option>
+                          <option value="Delivered">Delivered</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <a
+                            href={getWhatsAppAlertLink(o)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Send WhatsApp Dispatch Notice"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-600 hover:bg-emerald-500/20"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                          </a>
+                          <button
+                            onClick={() => setViewingOrder(o)}
+                            className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted"
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* TAB 5: WHOLESALE TIERS */}
+      {/* ============================================================ */}
+      {/* TAB 5: WHOLESALE VOLUME TIERS                                */}
+      {/* ============================================================ */}
       {activeTab === "wholesale" && (
-        <div className="mt-6 max-w-2xl rounded-2xl border border-border bg-surface p-5 text-xs shadow-sm space-y-4">
-          <h3 className="font-bold text-foreground">Volume Discount Schedule</h3>
-          <p className="text-muted-foreground">Automatic tier discounts applied on bulk blanks checkout</p>
-          <div className="space-y-2 pt-2">
-            <div className="flex items-center justify-between rounded-xl border border-border bg-background p-3">
-              <span className="font-bold">1 – 9 Units (Sample Rate)</span>
-              <span className="font-mono text-muted-foreground">Standard Price (0% off)</span>
+        <div className="mt-6 rounded-3xl border border-border bg-surface p-6">
+          <h3 className="font-display text-base font-bold uppercase tracking-wider text-foreground">
+            Manufacturer Bulk Pricing Tiers
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Automatic discounts applied to bulk orders across all blank garments.
+          </p>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Tier 1</span>
+              <p className="mt-1 text-base font-bold text-foreground">1 – 9 Units</p>
+              <p className="mt-2 text-xs text-muted-foreground">Standard Sample Price</p>
+              <span className="mt-3 block font-mono text-xs font-bold text-primary">0% Off</span>
             </div>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-background p-3">
-              <span className="font-bold">10 – 49 Units (Brand Pack)</span>
-              <span className="font-mono font-bold text-green-500">10% Automatic Discount</span>
+
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Tier 2</span>
+              <p className="mt-1 text-base font-bold text-foreground">10 – 49 Units</p>
+              <p className="mt-2 text-xs text-muted-foreground">Brand Starter Bulk Tier</p>
+              <span className="mt-3 block font-mono text-xs font-bold text-emerald-500">10% Off Applied</span>
             </div>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-background p-3">
-              <span className="font-bold">50+ Units (Bulk Run)</span>
-              <span className="font-mono font-bold text-green-500">20% Bulk Tier Discount</span>
+
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Tier 3</span>
+              <p className="mt-1 text-base font-bold text-foreground">50+ Units</p>
+              <p className="mt-2 text-xs text-muted-foreground">Factory Master Production Tier</p>
+              <span className="mt-3 block font-mono text-xs font-bold text-emerald-500">20% Off Applied</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 6: SETTINGS */}
+      {/* ============================================================ */}
+      {/* TAB 6: WORKSHOP & FACTORY SETTINGS                           */}
+      {/* ============================================================ */}
       {activeTab === "settings" && (
-        <div className="mt-6 max-w-xl rounded-2xl border border-border bg-surface p-5 text-xs shadow-sm space-y-4">
-          <h3 className="font-bold text-foreground">Workshop & Brand Details</h3>
-          <div className="space-y-2">
+        <div className="mt-6 max-w-xl rounded-3xl border border-border bg-surface p-6">
+          <h3 className="font-display text-base font-bold uppercase tracking-wider text-foreground">
+            Durban Workshop Configuration
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            These factory contact details power your customer WhatsApp and receipt dispatch.
+          </p>
+
+          <div className="mt-5 space-y-3 text-xs">
             <div className="border-b border-border pb-2">
-              <p className="text-[10px] uppercase text-muted-foreground">Business Name</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Manufacturer Name</p>
               <p className="font-bold text-foreground">{BRAND_NAME}</p>
             </div>
             <div className="border-b border-border pb-2">
@@ -1134,6 +1465,8 @@ export function AdminDashboard() {
       {isModalOpen && (
         <GarmentModal
           initialGarment={editingGarment}
+          categoriesList={liveCategories}
+          onAddCategory={handleAddNewCategory}
           onSave={handleSaveGarment}
           onClose={() => {
             setIsModalOpen(false);
@@ -1232,18 +1565,29 @@ export function AdminDashboard() {
 // ================================================================
 interface GarmentModalProps {
   initialGarment: BlankGarment | null;
+  categoriesList: string[];
+  onAddCategory: (categoryName: string) => void;
   onClose: () => void;
   onSave: (garment: BlankGarment) => void;
 }
 
-function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
+function GarmentModal({
+  initialGarment,
+  categoriesList,
+  onAddCategory,
+  onClose,
+  onSave,
+}: GarmentModalProps) {
   const [productType, setProductType] = useState<"blank" | "original">(
     initialGarment?.productType || "blank"
   );
   const [name, setName] = useState(initialGarment?.name || "");
-  const [category, setCategory] = useState<(typeof categories)[number]>(
-    initialGarment?.category || "T-Shirts"
+  const [category, setCategory] = useState<string>(
+    initialGarment?.category || (categoriesList[0] ?? "T-Shirts")
   );
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+
   const [price, setPrice] = useState(initialGarment?.price ?? 450);
   const [bulkPrice, setBulkPrice] = useState(
     initialGarment?.bulkPrice || (initialGarment?.price ? Math.round(initialGarment.price * 0.85) : 380)
@@ -1279,22 +1623,20 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
       if (exists) {
         if (prev.length === 1) return prev;
         return prev.filter((c) => c.name.toLowerCase() !== paletteColor.name.toLowerCase());
+      } else {
+        return [...prev, paletteColor];
       }
-      return [...prev, paletteColor];
     });
   };
 
-  const handleColorImageFile = async (colorName: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const compressed = await compressImageFile(file);
+  const handleColorPhotoUpload = async (colorName: string, file: File) => {
+    const base64 = await compressImageFile(file, 1000, 0.75);
     setColorVariants((prev) =>
-      prev.map((c) => (c.name.toLowerCase() === colorName.toLowerCase() ? { ...c, image: compressed } : c))
+      prev.map((c) => (c.name.toLowerCase() === colorName.toLowerCase() ? { ...c, image: base64 } : c))
     );
   };
 
-  const handleRemoveColorImage = (colorName: string) => {
+  const removeColorPhoto = (colorName: string) => {
     setColorVariants((prev) =>
       prev.map((c) => (c.name.toLowerCase() === colorName.toLowerCase() ? { ...c, image: undefined } : c))
     );
@@ -1308,97 +1650,120 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const allColorImages = colorVariants.map((c) => c.image).filter((img): img is string => !!img);
+    const allAttachedPhotos: string[] = colorVariants
+      .map((c) => c.image)
+      .filter((img): img is string => Boolean(img));
 
-    const saved: BlankGarment = {
-      id: initialGarment?.id || `urb-${Date.now()}`,
-      slug: initialGarment?.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    const finalImages =
+      allAttachedPhotos.length > 0 ? allAttachedPhotos : initialGarment?.images || [];
+
+    const garmentToSave: BlankGarment = {
+      id: initialGarment?.id || "garment-" + Date.now(),
+      slug:
+        initialGarment?.slug ||
+        name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString().slice(-4),
       name: name.trim(),
-      category,
       price: Number(price),
       bulkPrice: Number(bulkPrice),
-      stock: Number(stock),
-      images: allColorImages.length > 0 ? allColorImages : initialGarment?.images || [],
+      category,
+      productType,
+      images: finalImages,
       colorVariants,
-      sizes: sizes.length > 0 ? sizes : ["S", "M", "L", "XL", "2XL"],
-      description: description.trim(),
-      gsm: gsm.trim(),
-      fabric: fabric.trim(),
-      fit: fit.trim(),
-      printMethods: printMethods.trim(),
+      sizes: sizes.length > 0 ? sizes : ["One Size"],
+      stock: Number(stock),
+      gsm,
+      fabric,
+      fit,
+      printMethods,
       tearAwayTag,
+      leadTime: "Immediate Dispatch (1-3 Days)",
+      description: description.trim(),
       createdAt: initialGarment?.createdAt || Date.now(),
       sold: initialGarment?.sold || 0,
-      badge: initialGarment?.badge || "New",
       onSale,
       salePrice: onSale ? Number(salePrice) : undefined,
-      productType,
     };
 
-    onSave(saved);
+    onSave(garmentToSave);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-3 sm:p-6 backdrop-blur-sm">
-      <div className="my-auto w-full max-w-2xl rounded-3xl border border-border bg-surface shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-3 pt-6 backdrop-blur-sm sm:p-6 sm:pt-10">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-2xl">
         {/* Sticky Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-6 py-4">
           <div>
-            <h2 className="font-display text-base font-bold uppercase tracking-tight text-foreground">
-              {initialGarment ? `Edit: ${initialGarment.name}` : "Add New Garment Style"}
+            <h2 className="font-display text-base font-bold uppercase tracking-wider text-foreground">
+              {initialGarment ? `Edit: ${initialGarment.name}` : "Add Item"}
             </h2>
-            <p className="text-[11px] text-muted-foreground">
-              Configure collection type, colorways, photos, and specs
-            </p>
+            <p className="text-xs text-muted-foreground">Configure specs, colorways, photos and pricing</p>
           </div>
-          <button onClick={onClose} className="rounded-xl p-1.5 text-muted-foreground hover:bg-muted">
-            <X className="h-5 w-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-border p-2 text-muted-foreground hover:bg-muted"
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Scrollable Form Body */}
-        <form id="garment-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
-          {/* COLLECTION TYPE SELECTOR */}
-          <div>
+        <form id="garment-form" onSubmit={handleSubmit} className="flex-1 space-y-6 overflow-y-auto p-6 text-xs">
+          {/* Collection Type Selector */}
+          <div className="rounded-2xl border border-border bg-background p-4">
             <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Collection Category
+              Storefront Section
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setProductType("blank")}
                 className={cn(
-                  "rounded-2xl border p-3.5 text-left transition-all",
+                  "flex flex-col items-start rounded-xl border p-3 text-left transition",
                   productType === "blank"
-                    ? "border-foreground bg-foreground text-background shadow-md"
-                    : "border-border bg-background text-muted-foreground hover:border-foreground"
+                    ? "border-foreground bg-foreground text-background shadow-sm"
+                    : "border-border bg-surface text-foreground hover:border-foreground/40"
                 )}
               >
-                <p className="font-bold text-xs uppercase tracking-wider">Blank Garment</p>
-                <p className="mt-1 text-[10px] opacity-80">Unprinted blanks for brands, printers & bulk orders</p>
+                <span className="text-xs font-bold uppercase tracking-wider">Blank Garment</span>
+                <span
+                  className={cn(
+                    "mt-0.5 text-[10px]",
+                    productType === "blank" ? "text-background/80" : "text-muted-foreground"
+                  )}
+                >
+                  Shows on the default Blanks storefront
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setProductType("original")}
                 className={cn(
-                  "rounded-2xl border p-3.5 text-left transition-all",
+                  "flex flex-col items-start rounded-xl border p-3 text-left transition",
                   productType === "original"
-                    ? "border-foreground bg-foreground text-background shadow-md"
-                    : "border-border bg-background text-muted-foreground hover:border-foreground"
+                    ? "border-foreground bg-foreground text-background shadow-sm"
+                    : "border-border bg-surface text-foreground hover:border-foreground/40"
                 )}
               >
-                <p className="font-bold text-xs uppercase tracking-wider">Urbanate Original</p>
-                <p className="mt-1 text-[10px] opacity-80">In-house branded apparel and exclusive drops</p>
+                <span className="text-xs font-bold uppercase tracking-wider">Urbanate Original</span>
+                <span
+                  className={cn(
+                    "mt-0.5 text-[10px]",
+                    productType === "original" ? "text-background/80" : "text-muted-foreground"
+                  )}
+                >
+                  Shows under the Urbanate Originals tab
+                </span>
               </button>
             </div>
           </div>
 
           {/* Title & Category */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Garment Title
+                Item Title
               </label>
               <input
                 type="text"
@@ -1411,18 +1776,87 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Category</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as (typeof categories)[number])}
-                className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 font-semibold outline-none"
-              >
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Category
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingCategory((prev) => !prev)}
+                  className="text-[11px] font-bold uppercase tracking-wider text-primary hover:underline"
+                >
+                  {isAddingCategory ? "Close" : "+ Add New"}
+                </button>
+              </div>
+
+              {isAddingCategory ? (
+                <div className="mt-1.5 flex gap-2">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="e.g. Shorts, Tracksuits, Caps"
+                    className="w-full rounded-xl border border-border bg-background p-2.5 text-xs font-semibold outline-none focus:border-foreground"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (newCategoryName.trim()) {
+                          const val = newCategoryName.trim();
+                          onAddCategory(val);
+                          setCategory(val);
+                          setNewCategoryName("");
+                          setIsAddingCategory(false);
+                        }
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newCategoryName.trim()) {
+                        const val = newCategoryName.trim();
+                        onAddCategory(val);
+                        setCategory(val);
+                        setNewCategoryName("");
+                        setIsAddingCategory(false);
+                      }
+                    }}
+                    className="shrink-0 rounded-xl bg-foreground px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background hover:opacity-90"
+                  >
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingCategory(false);
+                      setNewCategoryName("");
+                    }}
+                    className="shrink-0 rounded-xl border border-border px-3 text-xs text-muted-foreground hover:bg-muted"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    if (e.target.value === "__add_new__") {
+                      setIsAddingCategory(true);
+                    } else {
+                      setCategory(e.target.value);
+                    }
+                  }}
+                  className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 font-semibold outline-none"
+                >
+                  {categoriesList.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                  <option value="__add_new__">+ Add new category...</option>
+                </select>
+              )}
             </div>
           </div>
 
@@ -1454,7 +1888,9 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Stock Units</label>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Total Stock
+              </label>
               <input
                 type="number"
                 required
@@ -1465,171 +1901,229 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
             </div>
           </div>
 
-          {/* COLORWAYS & PHOTO UPLOADS */}
-          <div className="rounded-2xl border border-border bg-background p-4 space-y-4">
-            <div>
-              <h3 className="font-bold text-xs uppercase tracking-wider text-foreground">
-                Available Colors & Garment Photos
-              </h3>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                Toggle the colors you carry. Upload a photo per color so shoppers see that exact garment when tapping the swatch.
-              </p>
+          {/* ======================================================== */}
+          {/* COLORWAYS & COLOR PHOTO ATTACHMENT                       */}
+          {/* ======================================================== */}
+          <div className="rounded-2xl border border-border bg-background p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Colorways & Color Photos
+                </label>
+                <p className="text-[10px] text-muted-foreground">
+                  Tap swatches to enable colors. Attach photo to switch automatically when customers click that color.
+                </p>
+              </div>
+              <span className="font-mono text-xs font-bold text-foreground">
+                {colorVariants.length} Active
+              </span>
             </div>
 
-            {/* Curated Color Swatch Palette */}
-            <div className="flex flex-wrap gap-1.5">
+            {/* Swatch Palette Selector */}
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {BLANK_COLOR_PALETTE.map((pal) => {
-                const active = colorVariants.some((c) => c.name.toLowerCase() === pal.name.toLowerCase());
+                const isSelected = colorVariants.some(
+                  (c) => c.name.toLowerCase() === pal.name.toLowerCase()
+                );
                 return (
                   <button
                     key={pal.name}
                     type="button"
                     onClick={() => toggleColorVariant(pal)}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all",
-                      active
+                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition",
+                      isSelected
                         ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-surface text-muted-foreground hover:border-foreground"
+                        : "border-border bg-surface text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <span
-                      className="h-3 w-3 rounded-full border border-black/20"
+                      className="h-2.5 w-2.5 rounded-full border border-neutral-400"
                       style={{ backgroundColor: pal.hex }}
                     />
-                    <span>{pal.name}</span>
+                    {pal.name}
                   </button>
                 );
               })}
             </div>
 
-            {/* Per-Color Photo Upload Row */}
-            <div className="space-y-2 pt-2 border-t border-border">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Active Colors Photo Manager ({colorVariants.length}):
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {colorVariants.map((c) => (
-                  <div
-                    key={c.name}
-                    className="flex items-center justify-between rounded-xl border border-border bg-surface p-2.5"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="h-4 w-4 shrink-0 rounded-full border" style={{ backgroundColor: c.hex }} />
-                      <span className="font-bold truncate">{c.name}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {c.image ? (
-                        <div className="flex items-center gap-1.5">
-                          <img src={c.image} alt={c.name} className="h-8 w-8 rounded-lg object-cover border" />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveColorImage(c.name)}
-                            className="text-red-500 hover:opacity-80 p-1"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer hover:bg-muted">
-                          <Upload className="h-3 w-3" /> Upload
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handleColorImageFile(c.name, e)}
-                          />
-                        </label>
-                      )}
+            {/* Per-Color Photo Uploader Cards */}
+            <div className="mt-4 space-y-2">
+              {colorVariants.map((variant) => (
+                <div
+                  key={variant.name}
+                  className="flex items-center justify-between rounded-xl border border-border bg-surface p-2.5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="h-6 w-6 rounded-full border border-border shadow-xs"
+                      style={{ backgroundColor: variant.hex }}
+                    />
+                    <div>
+                      <p className="font-bold text-foreground">{variant.name}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {variant.image ? "Photo linked" : "No photo attached"}
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  <div className="flex items-center gap-2">
+                    {variant.image ? (
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={variant.image}
+                          alt={variant.name}
+                          className="h-9 w-9 rounded-lg border border-border object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeColorPhoto(variant.name)}
+                          className="rounded-lg border border-border p-1.5 text-muted-foreground hover:text-destructive"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground hover:border-foreground hover:text-foreground">
+                        <Upload className="h-3.5 w-3.5" /> Attach Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleColorPhotoUpload(variant.name, file);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
           {/* Sizes */}
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Garment Sizes Carried
+              Sizes Available
             </label>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {ALL_SIZES.map((s) => {
-                const active = sizes.includes(s);
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {ALL_SIZES.map((size) => {
+                const active = sizes.includes(size);
                 return (
                   <button
-                    key={s}
+                    key={size}
                     type="button"
-                    onClick={() => toggleSize(s)}
+                    onClick={() => toggleSize(size)}
                     className={cn(
-                      "h-9 min-w-[42px] rounded-xl border font-mono text-xs font-bold uppercase transition-all",
+                      "rounded-xl border px-3 py-2 font-mono text-xs font-bold transition",
                       active
                         ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-background text-muted-foreground hover:border-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {s}
+                    {size}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Technical Specs */}
+          {/* Manufacturing Specs (GSM, Fabric, Fit) */}
           <div className="rounded-2xl border border-border bg-background p-4 space-y-3">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-foreground">Manufacturing Specs</h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Garment & Brand Label Specs
+            </span>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="text-[10px] uppercase text-muted-foreground">Fabric Weight / GSM</label>
+                <label className="text-[10px] uppercase text-muted-foreground">GSM / Weight</label>
                 <input
                   type="text"
                   value={gsm}
                   onChange={(e) => setGsm(e.target.value)}
                   placeholder="e.g. 240 GSM Heavyweight"
-                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs outline-none"
+                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs font-semibold outline-none"
                 />
               </div>
+
               <div>
                 <label className="text-[10px] uppercase text-muted-foreground">Fabric Composition</label>
                 <input
                   type="text"
                   value={fabric}
                   onChange={(e) => setFabric(e.target.value)}
-                  placeholder="e.g. 100% Combed Ringspun Cotton"
-                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs outline-none"
+                  placeholder="100% Cotton"
+                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs font-semibold outline-none"
                 />
               </div>
+
               <div>
-                <label className="text-[10px] uppercase text-muted-foreground">Silhouette / Fit</label>
+                <label className="text-[10px] uppercase text-muted-foreground">Fit Profile</label>
                 <input
                   type="text"
                   value={fit}
                   onChange={(e) => setFit(e.target.value)}
-                  placeholder="e.g. Boxy / Drop-Shoulder"
-                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] uppercase text-muted-foreground">Print Suitability</label>
-                <input
-                  type="text"
-                  value={printMethods}
-                  onChange={(e) => setPrintMethods(e.target.value)}
-                  placeholder="e.g. Screen Print, DTG, Puff, Embroidery"
-                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs outline-none"
+                  placeholder="Boxy / Drop-Shoulder"
+                  className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs font-semibold outline-none"
                 />
               </div>
             </div>
 
-            <label className="flex items-center gap-2 pt-1 text-xs cursor-pointer">
+            <div>
+              <label className="text-[10px] uppercase text-muted-foreground">Print Methods Supported</label>
+              <input
+                type="text"
+                value={printMethods}
+                onChange={(e) => setPrintMethods(e.target.value)}
+                placeholder="Screen Print, DTG, Puff Print, Embroidery"
+                className="mt-1 w-full rounded-xl border border-border bg-surface p-2.5 text-xs font-semibold outline-none"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
               <input
                 type="checkbox"
+                id="tearAway"
                 checked={tearAwayTag}
                 onChange={(e) => setTearAwayTag(e.target.checked)}
-                className="h-4 w-4 rounded accent-foreground"
+                className="h-4 w-4 rounded"
               />
-              <span>Tear-Away Neck Tag (Enables seamless brand relabeling)</span>
-            </label>
+              <label htmlFor="tearAway" className="font-semibold text-foreground">
+                Tear-Away Manufacturer Tag (Ready for Brand Relabeling)
+              </label>
+            </div>
+          </div>
+
+          {/* Sale Toggle & Sale Price */}
+          <div className="rounded-2xl border border-border bg-background p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-foreground">Put Item on Sale</span>
+                <p className="text-[10px] text-muted-foreground">Applies a sale discount badge on the card</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={onSale}
+                onChange={(e) => setOnSale(e.target.checked)}
+                className="h-5 w-5 rounded"
+              />
+            </div>
+
+            {onSale && (
+              <div className="mt-3">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Sale Price (ZAR)
+                </label>
+                <input
+                  type="number"
+                  value={salePrice}
+                  onChange={(e) => setSalePrice(Number(e.target.value))}
+                  className="mt-1 w-full rounded-xl border border-border bg-surface p-3 font-mono font-bold outline-none"
+                />
+              </div>
+            )}
           </div>
 
           {/* Description */}
@@ -1658,7 +2152,7 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
           <button
             type="submit"
             form="garment-form"
-            className="rounded-xl bg-foreground px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-background hover:opacity-90 shadow-md"
+            className="rounded-xl bg-foreground px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-md hover:opacity-90"
           >
             Save & Publish Style
           </button>
@@ -1668,6 +2162,7 @@ function GarmentModal({ initialGarment, onClose, onSave }: GarmentModalProps) {
   );
 }
 
+                  
 
 
 
