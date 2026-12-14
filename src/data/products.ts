@@ -21,6 +21,7 @@ export type Product = {
   sold: number;
   onSale?: boolean;
   salePrice?: number;
+  productType?: "blank" | "original";
 };
 
 export const categories = [
@@ -32,7 +33,7 @@ export const categories = [
   "Beanies",
 ] as const;
 
-// 15 curated manufacturer blank colors matching your reference
+// 15 curated blank colors
 export const BLANK_COLOR_PALETTE: ColorVariant[] = [
   { name: "Ash Black", hex: "#1F1F1F", border: "border-neutral-800" },
   { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -63,6 +64,7 @@ export const products: Product[] = [
     name: "Classic Blank T-Shirt",
     price: 490,
     category: "T-Shirts",
+    productType: "blank",
     images: [],
     colorVariants: [
       { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -84,6 +86,7 @@ export const products: Product[] = [
     name: "Essential Blank Vest",
     price: 550,
     category: "Vests",
+    productType: "blank",
     images: [],
     colorVariants: [
       { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -102,6 +105,7 @@ export const products: Product[] = [
     name: "Pullover Blank Hoodie",
     price: 790,
     category: "Hoodies",
+    productType: "blank",
     images: [],
     colorVariants: [
       { name: "Ash Black", hex: "#1F1F1F", border: "border-neutral-800" },
@@ -123,6 +127,7 @@ export const products: Product[] = [
     name: "Everyday Blank Jacket",
     price: 1290,
     category: "Jackets",
+    productType: "blank",
     images: [],
     colorVariants: [
       { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -142,6 +147,7 @@ export const products: Product[] = [
     name: "Relaxed Blank Trousers",
     price: 520,
     category: "Trousers",
+    productType: "blank",
     images: [],
     colorVariants: [
       { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -160,6 +166,7 @@ export const products: Product[] = [
     name: "Rib Knit Beanie",
     price: 390,
     category: "Beanies",
+    productType: "blank",
     images: [],
     colorVariants: [
       { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -210,6 +217,7 @@ export const BRAND_NAME = "Urbanate Designs";
 export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
 export const WHATSAPP = "+27 72 719 8738";
 export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
 
 
 
