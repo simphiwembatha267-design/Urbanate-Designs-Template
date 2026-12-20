@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { getLiveProducts, products, type Product } from "@/data/products";
+import { fetchCloudProducts, fetchCloudCategories } from "@/lib/supabase-db";
 
 export type CartLine = {
   id: string;
@@ -48,7 +49,7 @@ const read = <T,>(key: string, fallback: T): T => {
 };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [catalog, setCatalog] = useState<Product[]>(products);
+  const [catalog, setCatalog] = useState<Product[]>(() => getLiveProducts());
   const [lines, setLines] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -67,6 +68,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = read<"light" | "dark">("ao_theme", "light");
     setTheme(t);
     document.documentElement.classList.toggle("dark", t === "dark");
+
+    // Fetch live products from cloud database for any device / visitor
+    fetchCloudProducts().then((cloudProducts) => {
+      if (Array.isArray(cloudProducts) && cloudProducts.length > 0) {
+        setCatalog(cloudProducts);
+        try {
+          window.localStorage.setItem("urbanate_custom_products", JSON.stringify(cloudProducts));
+        } catch {
+          // ignore
+        }
+      }
+    });
+
+    // Fetch live categories from cloud database
+    fetchCloudCategories().then((cloudCats) => {
+      if (Array.isArray(cloudCats) && cloudCats.length > 0) {
+        try {
+          const current = JSON.parse(window.localStorage.getItem("urbanate_custom_categories") || "[]");
+          const merged = Array.from(new Set([...current, ...cloudCats]));
+          window.localStorage.setItem("urbanate_custom_categories", JSON.stringify(merged));
+          window.dispatchEvent(new Event("urbanate_custom_products_updated"));
+        } catch {
+          // ignore
+        }
+      }
+    });
 
     // Listen to admin updates in current and other tabs
     const handleUpdate = () => refreshCatalog();
@@ -203,4 +230,5 @@ export function useStore() {
   if (!ctx) throw new Error("useStore must be used within StoreProvider");
   return ctx;
 }
+
 
