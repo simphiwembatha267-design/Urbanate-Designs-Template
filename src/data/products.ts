@@ -1,3 +1,5 @@
+import { addCloudCategory } from "@/lib/supabase-db";
+
 export type ColorVariant = {
   name: string;
   hex: string;
@@ -242,6 +244,8 @@ export function saveCustomCategory(categoryName: string): string[] {
       // ignore
     }
   }
+  // Async sync with cloud database
+  addCloudCategory(trimmed).catch(() => {});
   return current;
 }
 
@@ -264,6 +268,7 @@ export const BRAND_NAME = "Urbanate Designs";
 export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
 export const WHATSAPP = "+27 72 719 8738";
 export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
 
 
 
