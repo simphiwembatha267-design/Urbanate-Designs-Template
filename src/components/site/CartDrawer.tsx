@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Minus, Plus, ShoppingBag, Trash2, X, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { formatPrice, products } from "@/data/products";
+import { formatPrice, getColorSwatchStyle, products } from "@/data/products";
 import { GarmentArtwork } from "@/components/site/ProductCard";
 import { cn } from "@/lib/utils";
 
@@ -169,7 +169,7 @@ export function CartDrawer() {
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium">
                           <span
                             className="h-2.5 w-2.5 rounded-full border border-black/20 shadow-xs shrink-0"
-                            style={{ backgroundColor: colorVariant?.hex || "#111111" }}
+                            style={getColorSwatchStyle(colorVariant)}
                           />
                           <span>{colorName}</span>
                         </span>
@@ -276,3 +276,4 @@ export function CartDrawer() {
     </>
   );
 }
+
