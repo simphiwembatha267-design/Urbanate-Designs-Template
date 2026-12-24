@@ -4,6 +4,7 @@ import { Heart, Minus, Plus, Truck, Check, ShoppingBag, Layers } from "lucide-re
 import {
   findProduct,
   formatPrice,
+  getColorSwatchStyle,
   products,
   BRAND_NAME,
   DEFAULT_BLANK_COLORS,
@@ -223,7 +224,7 @@ function ProductPage() {
             {product.description}
           </p>
 
-          {/* COLOR SELECTOR (Exact layout matching Reference Screenshot 3) */}
+          {/* COLOR SELECTOR */}
           <div className="mt-8 border-t border-border pt-6">
             <div className="flex items-center justify-between">
               <p className="text-xs uppercase tracking-[0.2em] font-semibold text-foreground">
@@ -238,6 +239,7 @@ function ProductPage() {
             <div className="mt-3.5 flex flex-wrap items-center gap-3">
               {colors.map((c) => {
                 const isSelected = selectedColor === c.name;
+                const isSplit = Boolean(c.secondaryHex || c.secondaryPattern);
                 return (
                   <button
                     key={c.name}
@@ -252,14 +254,18 @@ function ProductPage() {
                         ? "ring-2 ring-primary ring-offset-3 ring-offset-background scale-110"
                         : "opacity-80 hover:opacity-100 hover:scale-105"
                     )}
-                    style={{ backgroundColor: c.hex }}
+                    style={getColorSwatchStyle(c)}
                   >
                     {isSelected && (
                       <span className="grid place-items-center h-full w-full">
                         <Check
                           className={cn(
                             "h-4 w-4",
-                            c.name === "White" || c.name === "Baby Blue" ? "text-neutral-900" : "text-white"
+                            isSplit
+                              ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                              : c.name === "White" || c.name === "Baby Blue"
+                              ? "text-neutral-900"
+                              : "text-white"
                           )}
                           strokeWidth={2.5}
                         />
@@ -359,7 +365,7 @@ function ProductPage() {
         </div>
       </div>
 
-      {/* WHOLESALE BULK ADD TO CART MATRIX (Exact layout from Reference Screenshots 1 & 2) */}
+      {/* WHOLESALE BULK ADD TO CART MATRIX */}
       <section className="mt-20 rounded-3xl border border-border bg-surface p-6 sm:p-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
           <div>
@@ -410,7 +416,7 @@ function ProductPage() {
                     <div className="flex items-center gap-2.5">
                       <span
                         className="h-5 w-5 shrink-0 rounded-full border border-border"
-                        style={{ backgroundColor: c.hex }}
+                        style={getColorSwatchStyle(c)}
                       />
                       <span className="font-medium text-foreground">{c.name}</span>
                     </div>
@@ -497,3 +503,4 @@ function ProductPage() {
     </div>
   );
 }
+
