@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
 import {
   formatPrice,
+  getColorSwatchStyle,
   DEFAULT_BLANK_COLORS,
   type Product,
   type ColorVariant,
@@ -96,7 +97,7 @@ export function ProductCard({
         </button>
       )}
 
-      {/* Clean Color Dots Row (Matching Reference Screenshot 4) */}
+      {/* Clean Color Dots Row */}
       <div className="mt-3 flex items-center justify-between px-1">
         <div className="flex flex-wrap items-center gap-1.5">
           {colors.slice(0, 7).map((c) => {
@@ -115,7 +116,7 @@ export function ProductCard({
                     ? "ring-2 ring-primary ring-offset-2 ring-offset-background scale-110"
                     : "opacity-75 hover:opacity-100 hover:scale-105"
                 )}
-                style={{ backgroundColor: c.hex }}
+                style={getColorSwatchStyle(c)}
               />
             );
           })}
@@ -233,6 +234,7 @@ export function GarmentArtwork({
     </div>
   );
 }
+
 
 
 
