@@ -45,6 +45,7 @@ import {
   type ColorVariant,
   BLANK_COLOR_PALETTE,
   DEFAULT_BLANK_COLORS,
+  getColorSwatchStyle,
 } from "@/data/products";
 import {
   fetchCloudProducts,
@@ -1128,7 +1129,7 @@ export function AdminDashboard() {
                                   key={c.name}
                                   title={`${c.name}${c.image ? " (photo attached)" : ""}`}
                                   className="h-3.5 w-3.5 rounded-full border border-neutral-300 shadow-xs"
-                                  style={{ backgroundColor: c.hex }}
+                                  style={getColorSwatchStyle(c)}
                                 />
                               ))
                             ) : (
@@ -1597,8 +1598,7 @@ export function AdminDashboard() {
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Brand Name</label>
                 <input
-                  type="text"
-                  disabled
+                  type="text"                  disabled
                   value={BRAND_NAME}
                   className="mt-1 w-full rounded-xl border border-border bg-muted/40 p-2.5 text-xs font-semibold text-foreground"
                 />
@@ -2165,7 +2165,7 @@ function GarmentModal({
                   >
                     <span
                       className="h-2.5 w-2.5 rounded-full border border-neutral-400"
-                      style={{ backgroundColor: pal.hex }}
+                      style={getColorSwatchStyle(pal)}
                     />
                     {pal.name}
                   </button>
@@ -2183,7 +2183,7 @@ function GarmentModal({
                   <div className="flex items-center gap-2.5">
                     <span
                       className="h-6 w-6 rounded-full border border-border shadow-xs"
-                      style={{ backgroundColor: variant.hex }}
+                      style={getColorSwatchStyle(variant)}
                     />
                     <div>
                       <p className="font-bold text-foreground">{variant.name}</p>
@@ -2387,6 +2387,8 @@ function GarmentModal({
     </div>
   );
 }
+
+
 
 
                   
