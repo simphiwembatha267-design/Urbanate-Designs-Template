@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import { addCloudCategory } from "@/lib/supabase-db";
 
 export type ColorVariant = {
   name: string;
   hex: string;
+  secondaryHex?: string;
+  secondaryPattern?: "camo";
   image?: string;
   border?: string;
 };
@@ -35,7 +38,7 @@ export const categories = [
   "Beanies",
 ] as const;
 
-// 15 curated blank colors
+// 15 curated blank colors + split double-color options
 export const BLANK_COLOR_PALETTE: ColorVariant[] = [
   { name: "Ash Black", hex: "#1F1F1F", border: "border-neutral-800" },
   { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -52,7 +55,45 @@ export const BLANK_COLOR_PALETTE: ColorVariant[] = [
   { name: "White", hex: "#FFFFFF", border: "border-neutral-300" },
   { name: "Sand", hex: "#D4C5B2", border: "border-neutral-400" },
   { name: "Olive", hex: "#63662A", border: "border-neutral-700" },
+  {
+    name: "Black & White",
+    hex: "#111111",
+    secondaryHex: "#FFFFFF",
+    border: "border-neutral-400",
+  },
+  {
+    name: "White & Camo",
+    hex: "#FFFFFF",
+    secondaryHex: "#4B5320",
+    secondaryPattern: "camo",
+    border: "border-neutral-400",
+  },
 ];
+
+const CAMO_PATTERN =
+  "radial-gradient(circle at 25% 30%, #2d3822 0 18%, transparent 19%), " +
+  "radial-gradient(circle at 75% 25%, #6e5f44 0 20%, transparent 21%), " +
+  "radial-gradient(circle at 60% 70%, #1f2419 0 22%, transparent 23%), " +
+  "radial-gradient(circle at 30% 78%, #827858 0 18%, transparent 19%), " +
+  "#4b5320";
+
+export function getColorSwatchStyle(color?: Partial<ColorVariant>): CSSProperties {
+  const primary = color?.hex || "#111111";
+
+  if (color?.secondaryPattern === "camo") {
+    return {
+      background: `linear-gradient(135deg, ${primary} 0%, ${primary} 50%, transparent 50%), ${CAMO_PATTERN}`,
+    };
+  }
+
+  if (color?.secondaryHex) {
+    return {
+      background: `linear-gradient(135deg, ${primary} 0%, ${primary} 50%, ${color.secondaryHex} 50%, ${color.secondaryHex} 100%)`,
+    };
+  }
+
+  return { backgroundColor: primary };
+}
 
 export const DEFAULT_BLANK_COLORS: ColorVariant[] = [
   { name: "Black", hex: "#111111", border: "border-neutral-800" },
@@ -268,6 +309,7 @@ export const BRAND_NAME = "Urbanate Designs";
 export const BRAND_ADDRESS = "Explanade Caltex Garage, Durban Central, Durban, 4002";
 export const WHATSAPP = "+27 72 719 8738";
 export const WHATSAPP_LINK = "https://wa.me/27727198738";
+
 
 
 
