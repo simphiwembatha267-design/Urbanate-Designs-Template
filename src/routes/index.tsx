@@ -77,7 +77,7 @@ function Home() {
       : collectionProducts.filter((product) => product.category === selectedCategory);
 
   return (
-    <div className="pt-16 sm:pt-20">
+    <div className="pt-20 sm:pt-24">
       {/* Top Info Strips */}
       <div className="w-full">
         {/* 1. Turnaround Announcement Strip */}
@@ -175,7 +175,7 @@ function Home() {
         {/* Category Pills */}
         <nav
           aria-label="Filter by product type"
-          className="sticky top-16 z-30 -mx-5 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur md:top-20 md:mx-0 md:px-0"
+          className="sticky top-20 z-30 -mx-5 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur sm:top-24 md:mx-0 md:px-0"
         >
           <Button
             type="button"
