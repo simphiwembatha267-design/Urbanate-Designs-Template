@@ -18,6 +18,7 @@ const links = [
 export function Nav() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [q, setQ] = useState("");
   const { count, setCartOpen, wishlist, theme, toggleTheme, catalog } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -27,6 +28,13 @@ export function Nav() {
     setSearchOpen(false);
   }, [path]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const activeCatalog = catalog?.length ? catalog : products;
   const results = q.trim()
     ? activeCatalog
@@ -34,11 +42,19 @@ export function Nav() {
         .slice(0, 5)
     : [];
 
+  const solidHeader = scrolled || searchOpen || open;
+
   return (
-    <header className="glass-panel fixed inset-x-0 top-0 z-50 border-b border-border text-foreground">
+    <header
+      className={`fixed inset-x-0 top-0 z-50 text-foreground transition-colors duration-200 ${
+        solidHeader
+          ? "border-b border-border bg-background/95 backdrop-blur-md"
+          : "border-b border-transparent bg-transparent"
+      }`}
+    >
       {/* Main Centered Logo Bar */}
       <div className="mx-auto grid h-20 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-24 sm:px-6 md:px-10">
-        {/* Left: Menu button (and desktop quick links button) */}
+        {/* Left: Menu button (and dark mode toggle on larger screens) */}
         <div className="flex items-center justify-start gap-2">
           <button
             type="button"
@@ -228,6 +244,7 @@ export function Nav() {
     </header>
   );
 }
+
 
 
 
