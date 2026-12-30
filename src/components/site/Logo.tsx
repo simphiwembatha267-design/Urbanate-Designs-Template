@@ -4,7 +4,7 @@ import { useState } from "react";
 export function Wordmark({ className }: { className?: string }) {
   const [error, setError] = useState(false);
 
-  // Larger centered logo with clean mobile sizing and text fallback if missing.
+  // Larger centered logo, filled solid black on light mode (white on dark mode), with text fallback if missing.
   if (!error) {
     return (
       <img
@@ -12,7 +12,7 @@ export function Wordmark({ className }: { className?: string }) {
         alt="Urbanate Designs & Apparel"
         onError={() => setError(true)}
         className={cn(
-          "h-10 w-auto max-w-[180px] object-contain transition-opacity sm:h-12 sm:max-w-[220px]",
+          "h-10 w-auto max-w-[180px] object-contain brightness-0 transition-opacity dark:invert sm:h-12 sm:max-w-[220px]",
           className,
         )}
       />
@@ -34,6 +34,7 @@ export function Wordmark({ className }: { className?: string }) {
 export function LogoMark({ className }: { className?: string }) {
   return null;
 }
+
 
 
 
